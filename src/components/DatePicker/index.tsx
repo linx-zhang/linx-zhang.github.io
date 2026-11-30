@@ -10,10 +10,12 @@ import {
   monthGrid,
   startOfMonth,
   today as todayDay,
+  toDay,
 } from '@/utils/calendar'
 // 日历面板沿用 DateRangePicker 的样式，触发器沿用 Select，两处不必各写一套
 import '@/components/Select/Select.css'
 import '@/components/DateRangePicker/DateRangePicker.css'
+import MonthYearPanel from './MonthYearPanel'
 import './DatePicker.css'
 
 export interface DatePickerProps {
@@ -63,6 +65,8 @@ export default function DatePicker({
   const today = todayDay()
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(value ?? today))
   const [focusDay, setFocusDay] = useState(() => value ?? today)
+  /** 面板切到「年 / 月」层：跨年份跳转不用一个月一个月点 */
+  const [showMonthPanel, setShowMonthPanel] = useState(false)
 
   const { open, position, triggerRef, panelRef, openPanel, closePanel } = useFloatingPanel({
     estimateHeight: PANEL_ESTIMATE_HEIGHT,
@@ -77,6 +81,7 @@ export default function DatePicker({
     const anchor = value ?? todayDay()
     setFocusDay(anchor)
     setViewMonth(startOfMonth(anchor))
+    setShowMonthPanel(false)
     openPanel()
   }
 
@@ -104,6 +109,14 @@ export default function DatePicker({
   }
 
   const onPanelKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // 年 / 月面板里只有 Esc 归面板管，方向键交给浏览器的按钮焦点轮转
+    if (showMonthPanel) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setShowMonthPanel(false)
+      }
+      return
+    }
     switch (event.key) {
       case 'ArrowLeft':
         event.preventDefault()
@@ -186,27 +199,49 @@ export default function DatePicker({
           >
             <div className="date-body">
               <div className="date-cal">
-                <div className="date-head">
-                  <button
-                    type="button"
-                    className="date-nav"
-                    aria-label="上个月"
-                    onClick={() => setViewMonth((month) => addMonths(month, -1))}
-                  >
-                    ‹
-                  </button>
-                  <span className="date-title" aria-live="polite">
-                    {viewMonth.getFullYear()} 年 {viewMonth.getMonth() + 1} 月
-                  </span>
-                  <button
-                    type="button"
-                    className="date-nav"
-                    aria-label="下个月"
-                    onClick={() => setViewMonth((month) => addMonths(month, 1))}
-                  >
-                    ›
-                  </button>
-                </div>
+                {showMonthPanel ? (
+                  <MonthYearPanel
+                    month={viewMonth}
+                    onPickMonth={(next) => {
+                      setViewMonth(next)
+                      setFocusDay(toDay(next))
+                      setShowMonthPanel(false)
+                    }}
+                    onBack={() => setShowMonthPanel(false)}
+                  />
+                ) : (
+                  <>
+                    <div className="date-head">
+                      <button
+                        type="button"
+                        className="date-nav"
+                        aria-label="上个月"
+                        onClick={() => setViewMonth((month) => addMonths(month, -1))}
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        className="date-title-button"
+                        aria-label="按年月跳转"
+                        aria-haspopup="dialog"
+                        aria-expanded={showMonthPanel}
+                        onClick={() => setShowMonthPanel(true)}
+                      >
+                        {viewMonth.getFullYear()} 年 {viewMonth.getMonth() + 1} 月
+                        <span className="date-title-caret" aria-hidden="true">
+                          ⌄
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="date-nav"
+                        aria-label="下个月"
+                        onClick={() => setViewMonth((month) => addMonths(month, 1))}
+                      >
+                        ›
+                      </button>
+                    </div>
 
                 <div className="date-weekdays" aria-hidden="true">
                   {WEEKDAYS.map((label) => (
@@ -243,6 +278,8 @@ export default function DatePicker({
                     )
                   })}
                 </div>
+                  </>
+                )}
               </div>
 
               <div className="date-side">
@@ -281,3 +318,4 @@ export default function DatePicker({
     </>
   )
 }
+

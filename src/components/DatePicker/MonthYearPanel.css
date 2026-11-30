@@ -1,0 +1,87 @@
+/* 年 / 月跳转面板：宽度与日期网格对齐，格子比日期格更扁，一屏能看全 12 个月或 12 年 */
+
+.date-month-year {
+  display: flex;
+  flex-direction: column;
+}
+
+.date-title-button {
+  flex: 1;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #1f2937;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  cursor: pointer;
+}
+
+.date-title-button:hover {
+  border-color: #e5e7eb;
+  background: #f9fafb;
+}
+
+.date-title-caret {
+  margin-left: 0.2rem;
+  font-size: 0.72rem;
+  color: #9ca3af;
+}
+
+.date-title-button:hover .date-title-caret {
+  color: #4b5563;
+}
+
+.date-title-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(31, 41, 55, 0.35);
+}
+
+.date-month-grid {
+  display: grid;
+  /* 触发器很宽时（如后台筛选条）别把格子拉成整行一张，保持 12 格可扫读 */
+  max-width: 21rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  margin: 0.35rem auto 0;
+}
+
+.date-month-cell {
+  padding: 0.55rem 0.2rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #374151;
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.date-month-cell:hover {
+  background: #f3f4f6;
+}
+
+.date-month-cell:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(31, 41, 55, 0.35);
+}
+
+/* 当前视图所在月 / 年：深底白字，和日期格的选中态保持一致 */
+.date-month-cell.is-current {
+  background: #1f2937;
+  color: #fff;
+}
+
+.date-month-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid #f1f3f5;
+}
+
+

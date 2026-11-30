@@ -122,6 +122,12 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 `src/pages/Tools/naming.ts` 的 `splitWords()` 用三段正则把任意写法切回词列表：小写/数字接大写是驼峰边界，连续大写接大写+小写是缩写边界（`HTTPServer` → `http` + `server`），分隔符统一换空格。数字故意不切——`utf8`、`http2` 是一个词，切了会变成 `utf_8`。八种风格都是同一份词列表的拼接结果，所以 `user_id`、`userId`、`USER_ID` 输出完全一致。缩写不再给用户开关，一律当普通词（`UserId`、`ApiKey`、`HttpClient`，常量层仍是 `USER_ID`）；代价是别的生态的习惯被压掉了，所以 `NAMING_NOTES` 只收 `id`、`url`、`api`、`http`、`json`、`html`、`uuid` 这几个各家写法确实不统一的词，输入命中时在结果下面补一行小字（如「Go、Rust 里常写 UserID」）。常驻对照表和大写开关都删掉了——它们会诱导用户逐条对照，而实际只需要知道「我要的这个词在本项目里怎么写」。
 
+### 日期面板怎么跨年跳
+
+原来的日历只有「上个月 / 下个月」，想回到三年前要按三十多次。现在 `DatePicker` 与 `DateRangePicker` 共用 `src/components/DatePicker/MonthYearPanel.tsx`：点面板标题进月份网（12 格），再点标题里的年份进年份网（一屏 12 年，左右翻一屏跨 12 年），选完月份自动回到日期视图——从本月跳到三年前同月只要 3 次点击。
+
+分工是刻意的：面板只回传「某月 1 号」，翻页状态（游标年、十年窗口）都留在面板内部，父组件拿到月份后照旧 `setViewMonth` 即可；键盘方向键仍由日期层接管，切到年月层只保留 Esc 退出，避免方向键在按钮网里乱跳。
+
 ### 股票跟踪为什么把豆包那份 JSON 存本地
 
 豆包返回的是一份「取一次、看几天」的慢数据：四条宽基 30 根 K 线大约几 KB。每次打开页面都重新找豆包要一遍不现实，所以解析成功后 `writeStockCache()` 把原文和关注名单写进 `localStorage`（键 `tools.stock.v1`），首屏 `readStockCache()` 读到就直接渲染，连解析都省一次——缓存里存的是已经 `parseTrackReport()` 过的 `report`，读的时候解析一次并捕获异常。
