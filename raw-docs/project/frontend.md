@@ -53,7 +53,7 @@ GitHub Pages 对 `/blog/36` 这类路径没有对应文件，会返回 404 页�
 
 ### 懒加载只切三刀
 
-`Docs`、`Blog`、`PostDetail` 三块单独成包，理由是它们共享 `react-markdown` / `rehype` / `prism` 这一串重依赖；首页、知识库列表、空间、工具箱、后台保持静态导入，换页不闪占位。工具箱内部再切一刀：十七个工具组件各自 `lazy()`，进 `/tools` 只加载图标列表，点进去才拉对应实现。文件哈希在这一刀之外还有第二层：`hash-wasm` 的 WASM 直到真的开始算哈希时才 `import()`，只打开页面不选算法不付这笔体积。
+`Docs`、`Blog`、`PostDetail` 三块单独成包，理由是它们共享 `react-markdown` / `rehype` / `prism` 这一串重依赖；首页、知识库列表、空间、工具箱、后台保持静态导入，换页不闪占位。工具箱内部再切一刀：十八个工具组件各自 `lazy()`，进 `/tools` 只加载图标列表，点进去才拉对应实现。文件哈希在这一刀之外还有第二层：`hash-wasm` 的 WASM 直到真的开始算哈希时才 `import()`，只打开页面不选算法不付这笔体积。
 
 ## 三、数据层：一个函数收口
 
@@ -137,7 +137,7 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 同理，`html { scrollbar-gutter: stable }` 是为了修一个很隐蔽的抖动：列表从「短（无滚动条）」切到「长（有滚动条）」时，居中容器会被滚动条宽度推着左右抖——筛选、翻页、空态来回切最容易看见。
 
-页面样式里体量最大的现在是 `pages/Tools/Tools.css`（1333 行），但它只保留工具箱入口、页头与共用表单骨架；九个新工具各自的 CSS 就近放在组件旁，最大的是 `ColorTool.css`（353 行），其次是 `QrTool.css`（287 行）、`FinanceTool.css`（262 行）、`ImageTool.css`（254 行）。`pages/Admin/Admin.css`（1205 行）、`pages/Blog/Blog.css`（604 行）仍是页面级合并样式。个人空间已按组件归属拆开：`Space.css` 只留页头、登录门、板块 tab 与视图切换这些外壳（242 行），备忘录 `SpaceMemos.css`（411 行）、消耗品 `SpaceConsumables.css`（499 行）、月历 `SpaceCalendar.css`（383 行）各自就近 `import`，切板块时随组件一起加载。拆的是「谁用这份样式」，不是颜色变量——全站仍直接写 hex，不引入 CSS 变量层。
+页面样式里体量最大的现在是 `pages/Tools/Tools.css`（1333 行），但它只保留工具箱入口、页头与共用表单骨架；各工具自己的 CSS 就近放在组件旁，最大的是 `StockTool.css`（881 行，日 K / 趋势图、指标卡与 RSI 热度条），其次是 `PersonalityTool.css`（815 行）、`ColorTool.css`（353 行）、`QrTool.css`（288 行）、`FinanceTool.css`（262 行）、`ImageTool.css`（254 行）。`pages/Admin/Admin.css`（1205 行）、`pages/Blog/Blog.css`（604 行）仍是页面级合并样式。个人空间已按组件归属拆开：`Space.css` 只留页头、登录门、板块 tab 与视图切换这些外壳（242 行），备忘录 `SpaceMemos.css`（411 行）、消耗品 `SpaceConsumables.css`（499 行）、月历 `SpaceCalendar.css`（383 行）各自就近 `import`，切板块时随组件一起加载。拆的是「谁用这份样式」，不是颜色变量——全站仍直接写 hex，不引入 CSS 变量层。
 
 ## 七、体积：懒加载的账
 

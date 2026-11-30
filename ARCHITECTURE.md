@@ -130,9 +130,9 @@ CI 在 `npm run lint` 之后跑这一步。它挡的是「底层为了省事反�
 ### 新增工具
 
 1. `src/pages/Tools/<Name>Tool.tsx`。
-2. `src/pages/Tools/index.tsx` 的 `TOOLS` 注册表加一条（slug、标题、说明、组件）。
-3. 本地计算工具不要发请求；共享剪切板才走后端，且凭据只能是随机码本身。
-4. `Tools.css` 只在必要时加区域样式；能复用 `components/` 就不要新造控件。
+2. `src/pages/Tools/index.tsx` 的 `TOOLS` 注册表加一条（`slug / label / hint / detail / icon / Component`）；渲染顺序就是数组顺序，桌面 4 列，前 8 条是首屏前两行。
+3. 本地计算工具不要发请求；共享剪切板才走后端，且凭据只能是随机码本身；股票跟踪只解析用户贴回的合并 JSON，不抓行情。
+4. `Tools.css` 只在必要时加区域样式；能复用 `components/` 就不要新造控件。复杂工具把纯逻辑拆到同名 `.ts`（如 `stock.ts` 的校验 / 指标 / 提示词），图表优先原生 SVG，不引图表库。
 
 ### 新增后台分区
 
@@ -162,8 +162,8 @@ CI 在 `npm run lint` 之后跑这一步。它挡的是「底层为了省事反�
 ## 11. 已知的、刻意保留的债
 
 - `AuthProvider` 直接渲染 `components/AuthModal`，`components/AuthMenu` 又依赖 `auth`；这是 auth 与通用 UI 的层间环，运行时无碍，但拆 auth 时要一起动。要彻底解环，需要把弹窗改成由布局层注入。
-- `pages/Tools/Tools.css`（约 1333 行）只保留工具箱入口 / 页头 / 共用表单骨架，工具页样式已按组件拆分；`pages/Admin/Admin.css`（约 1205 行）仍是单文件，在出现第三个独立区域或频繁冲突时再拆。简历分区已单独拆出 `pages/Admin/ResumeAdmin.css`。
-- `pages/Space/SpaceMemos.tsx`（约 630 行）同时管列表、日历、编辑器三种视图；拆之前先用现有测试锁行为。
+- `pages/Tools/Tools.css`（约 1333 行）只保留工具箱入口 / 页头 / 共用表单骨架，工具页样式已按组件拆分（单文件最大是 `StockTool.css` 约 881 行）；`pages/Admin/Admin.css`（约 1205 行）仍是单文件，在出现第三个独立区域或频繁冲突时再拆。简历分区已单独拆出 `pages/Admin/ResumeAdmin.css`。
+- `pages/Space/SpaceMemos.tsx`（约 832 行）同时管列表、日历、编辑器三种视图；拆之前先用现有测试锁行为。
 - `api/*.ts` 的响应类型是手写的，没有从 OpenAPI 生成；契约靠后端 `docs/api.md` + 前端 `check-contract.mjs`。
 - `MarkdownView` 是最大的懒加载块（约 918KB），不要把它拖回主包。
 - 请求没有全局超时；长请求靠页面状态机与用户操作兜底。

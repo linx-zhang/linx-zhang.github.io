@@ -29,7 +29,7 @@ pin: 4
 
 | 目录 | 行数 | 占比 | 内容 |
 | --- | --- | --- | --- |
-| `pages` | 25472 | 73.8% | 8 个页面目录 + 后台五个分区 + 17 个工具 |
+| `pages` | 25472 | 73.8% | 8 个页面目录 + 后台五个分区 + 18 个工具 |
 | `components` | 4830 | 14.0% | 自研组件（组件目录与样式文件各算一份） |
 | `api` | 1136 | 3.3% | 模块 + 请求层单测：client / auth / blog / admin / memos / consumables / clips / resumes / errors |
 | `utils` | 1110 | 3.2% | 日历、农历、剪贴板、文档索引、格式化、Markdown 编辑、简历净化 |
@@ -49,7 +49,7 @@ pin: 4
 | `.ts` | 76 | 7457 |
 | `.css` | 41 | 10922 |
 
-样式占了前端的 **31.7%**——这个比例在「没有 UI 库」的项目里是正常的：按钮、下拉、日期面板、弹窗、表格、后台五分区和 17 个工具页全靠自己的 CSS。工具页样式不再全塞进 `Tools.css`，九个新工具各自带一份 CSS，最大单文件只有 353 行。
+样式占了前端的 **31.7%**——这个比例在「没有 UI 库」的项目里是正常的：按钮、下拉、日期面板、弹窗、表格、后台五分区和 18 个工具页全靠自己的 CSS。工具页样式不再全塞进 `Tools.css`，各工具带一份就近 CSS，最大单文件是 `StockTool.css`（881 行，K 线 / 趋势图、指标与 RSI 热度条）。
 
 ## 三、后端：47 个 py 文件、7998 行（含迁移/脚本）、55 个端点
 
@@ -124,7 +124,8 @@ pin: 4
 | `pages/Tools/Tools.css` | 1333 | 工具箱入口 / 页头 / 共用表单骨架；工具页样式已按组件拆分 |
 | `pages/Admin/Admin.css` | 1205 | 后台五分区共用样式 |
 | `api/models.py` | 787 | 全资源请求 / 响应模型 |
-| `pages/Space/SpaceMemos.tsx` | 772 | 列表 / 月历共用取数 + 输入区 + 就地编辑 |
+| `pages/Space/SpaceMemos.tsx` | 832 | 列表 / 月历共用取数 + 输入区 + 就地编辑 |
+| `pages/Tools/StockTool.tsx` | 694 | 名单 / 合并 JSON 编排、SVG 日 K 与趋势图、RSI 热度条 |
 | `pages/Blog/Blog.css` | 650 | 列表 + 详情 + 写作面板 |
 | `pages/Blog/PostDetail.tsx` | 518 | 正文 + 评论 + 上下篇 |
 | `api/routers/consumables.py` | 512 | 物品、周期与用完确认 |
@@ -138,7 +139,7 @@ pin: 4
 
 两个观察：
 
-1. **样式是行数大户，但结构简单**。`Tools.css` 1333 行现在只负责工具箱外壳与入口卡片，九个新工具页各自带 `*.css`，最大的 `ColorTool.css` 353 行；`Admin.css` 1205 行仍是后台五分区共用。平均每行都是选择器或声明，没有嵌套逻辑，读起来累但改起来不危险。个人空间拆完后，最大单文件 `SpaceConsumables.css` 只有 499 行。前端最大的逻辑文件是 `SpaceMemos.tsx` 630 行；原来的 916 行消耗品组件已拆成 `useConsumables.ts` + 表单 / 单卡 / 详情三块，页面只剩 140 行编排。简历分区也单独拆出了 `ResumeAdmin.css`（366 行），不再往 `Admin.css` 里继续堆。
+1. **样式是行数大户，但结构简单**。`Tools.css` 1333 行现在只负责工具箱外壳与入口卡片，各工具页自带 `*.css`，最大的 `StockTool.css` 881 行；`Admin.css` 1205 行仍是后台五分区共用。平均每行都是选择器或声明，没有嵌套逻辑，读起来累但改起来不危险。个人空间拆完后，最大单文件 `SpaceConsumables.css` 只有 510 行。前端最大的逻辑文件是 `SpaceMemos.tsx` 832 行，其次是 `StockTool.tsx` 694 行；原来的 916 行消耗品组件已拆成 `useConsumables.ts` + 表单 / 单卡 / 详情三块，页面只剩 140 行编排。简历分区也单独拆出了 `ResumeAdmin.css`（366 行），不再往 `Admin.css` 里继续堆。
 2. **后端最大的文件性质不同**。`models.py` 787 行是「长而可读」（全是声明），`consumables.py` 512 行、`admin.py` 394 行与 `resumes.py` 319 行是「长而该继续拆」；邀请码三个端点已独立成 `invites.py`（96 行），URL 未变。
 
 局部密度：`src` 里 341 个 `useState`、67 个 `useEffect`，分布在 78 个 `.tsx` 里，平均每个文件约 4 个状态与 1 个副作用——说明没有把全局状态堆到一个 store 里。`aria-*` 出现 225 次，无障碍不是补丁式加上的。

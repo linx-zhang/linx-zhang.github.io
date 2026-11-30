@@ -14,6 +14,7 @@ const ColorTool = lazy(() => import('./ColorTool'))
 const QrTool = lazy(() => import('./QrTool'))
 const ImageTool = lazy(() => import('./ImageTool'))
 const FinanceTool = lazy(() => import('./FinanceTool'))
+const StockTool = lazy(() => import('./StockTool'))
 const TimestampTool = lazy(() => import('./TimestampTool'))
 const RandomTool = lazy(() => import('./RandomTool'))
 const ClipTool = lazy(() => import('./ClipTool'))
@@ -61,6 +62,7 @@ const untilIcon = (
 )
 
 const TOOLS: ToolMeta[] = [
+  // 渲染顺序 = 数组顺序；桌面 4 列，前 8 条正好占满前两行
   {
     slug: 'calendar',
     label: '万年历',
@@ -139,6 +141,20 @@ const TOOLS: ToolMeta[] = [
         <path d="M15.2 5.8 13.8 18.2" />
         <path d="M5.8 9.9h12.4" />
         <path d="M5.8 14.1h12.4" />
+      </ToolIcon>
+    ),
+  },
+  {
+    slug: 'stock',
+    label: '股票跟踪',
+    Component: StockTool,
+    hint: '日K / 趋势 · RSI 热度',
+    detail: '输入多个关注名称，一键复制提示词和格式给豆包；把行情 + 结论的合并 JSON 贴回来，本地算指标，日 K 与趋势图切换，并用 RSI 热度条提示冷热。不抓行情、不自动交易、不给买卖指令。',
+    icon: (
+      <ToolIcon>
+        <path d="M4.8 19.2h14.4" />
+        <path d="M6.6 16.4v-4.2M9.4 16.4v-7.2M12.2 16.4v-2.4M15 16.4v-5.8M17.8 16.4v-9.4" />
+        <path d="M5.4 6.2h2.2v2.2h-2.2zM8.2 8.8h2.2v2.2h-2.2zM11 5.6h2.2v2.2h-2.2zM13.8 7.4h2.2v2.2h-2.2zM16.6 4.2h2.2v2.2h-2.2z" />
       </ToolIcon>
     ),
   },
