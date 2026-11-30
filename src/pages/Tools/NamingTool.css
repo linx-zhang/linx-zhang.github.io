@@ -1,0 +1,180 @@
+/* 命名转换：输入框 + 八行结果 + 惯用写法列表。配色沿用站内低饱和灰调。 */
+
+.naming-input-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+.naming-input {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+}
+
+.naming-option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: 0.75rem;
+  font-size: 0.82rem;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.naming-option input {
+  margin-top: 0.2rem;
+  accent-color: #1f2937;
+}
+
+.naming-option small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  color: #9ca3af;
+}
+
+.naming-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0.9rem 0 0;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.naming-word {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: #1f2937;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+.naming-word.is-acronym {
+  border-color: #d1d5db;
+  background: #f3f4f6;
+}
+
+.naming-rows {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+
+.naming-row {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.naming-row-label {
+  flex: none;
+  width: 9.4rem;
+  font-size: 0.74rem;
+  color: #6b7280;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.naming-row-label small {
+  display: block;
+  margin-top: 0.1rem;
+  font-family: inherit;
+  font-size: 0.68rem;
+  color: #9ca3af;
+}
+
+.naming-row-value {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  color: #1f2937;
+  word-break: break-all;
+}
+
+.naming-empty {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+  color: #9ca3af;
+}
+
+.naming-table {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.naming-table-row {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.naming-table-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.naming-table-head code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  color: #1f2937;
+}
+
+.naming-flag {
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.66rem;
+}
+
+.naming-table-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.45rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: #1f2937;
+}
+
+.naming-table-cases em {
+  margin-right: 0.3rem;
+  font-style: normal;
+  font-family: inherit;
+  font-size: 0.68rem;
+  color: #9ca3af;
+}
+
+.naming-table-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: #6b7280;
+}
+
+@media (max-width: 720px) {
+  .naming-row {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+  }
+
+  .naming-row-label {
+    width: 100%;
+  }
+
+  .naming-row-value {
+    flex: 1 1 60%;
+  }
+}

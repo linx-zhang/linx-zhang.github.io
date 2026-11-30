@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import './Tools.css'
 
 const JsonTool = lazy(() => import('./JsonTool'))
+const NamingTool = lazy(() => import('./NamingTool'))
 const SqlTool = lazy(() => import('./SqlTool'))
 const RegexTool = lazy(() => import('./RegexTool'))
 const DiffTool = lazy(() => import('./DiffTool'))
@@ -168,6 +169,22 @@ const TOOLS: ToolMeta[] = [
       <ToolIcon>
         <path d="M9.6 5c-1.5 0-2.3.9-2.3 2.2v2.4c0 1.1-.8 1.9-1.9 2.4 1.1.5 1.9 1.3 1.9 2.4v2.4c0 1.3.8 2.2 2.3 2.2" />
         <path d="M14.4 5c1.5 0 2.3.9 2.3 2.2v2.4c0 1.1.8 1.9 1.9 2.4-1.1.5-1.9 1.3-1.9 2.4v2.4c0 1.3-.8 2.2-2.3 2.2" />
+      </ToolIcon>
+    ),
+  },
+  {
+    slug: 'naming',
+    label: '命名转换',
+    Component: NamingTool,
+    hint: 'camel / snake / 常量 · 八种写法',
+    detail:
+      '输入 pyLang、user_id、PY_LANG 任意一种，一次给出 camelCase、PascalCase、snake_case、CONSTANT_CASE、kebab-case 等八种写法，逐条可复制；附一张缩写惯用写法表，id、url 这类有争议的单独说明。',
+    icon: (
+      <ToolIcon>
+        <path d="M5.6 18 8.9 6.6 12.2 18" />
+        <path d="M7 14.2h3.8" />
+        <circle cx="17.1" cy="14.4" r="2.7" />
+        <path d="M19.8 11.8V18" />
       </ToolIcon>
     ),
   },

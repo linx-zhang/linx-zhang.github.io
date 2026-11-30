@@ -61,13 +61,24 @@ export default function ColorTool() {
   const asBackground = readableTextColor(color)
   const backgroundReport = contrastReport(color, asBackground === '#ffffff' ? WHITE : INK)
 
-  const apply = (next: Rgba, keepHue = false) => {
+  /**
+   * 把颜色写回所有派生态。
+   *
+   * `syncText: false` 是给 HEX 输入框自己用的：用户在输入框里打字时，不能反手把
+   * 规范化后的 6/8 位串写回去——否则删到「#256」这种 3 位简写时，parseColor 认得，
+   * 立刻被展开成「#225566」，光标后面凭空多出三个字符，也就没法继续删了。
+   */
+  const apply = (
+    next: Rgba,
+    options: { keepHue?: boolean; syncText?: boolean } = {},
+  ) => {
+    const { keepHue = false, syncText = true } = options
     if (!keepHue) {
       const nextHsv = rgbToHsv(next)
       if (nextHsv.s > 0) setHue(nextHsv.h)
     }
     setColor(next)
-    setHexText(rgbToHex(next))
+    if (syncText) setHexText(rgbToHex(next))
     setError('')
   }
 
@@ -75,14 +86,27 @@ export default function ColorTool() {
     apply({ ...color, [key]: clampChannel(value) })
   }
 
+  /** 解析输入框内容：允许省略 #，也允许 rgb()/hsl() */
+  const parseHexInput = (text: string): Rgba | null => {
+    const trimmed = text.trim()
+    if (!trimmed) return null
+    return parseColor(/^[0-9a-fA-F]{3,8}$/.test(trimmed) ? `#${trimmed}` : trimmed)
+  }
+
+  // 输入过程中只在能解析时改颜色、不重写文本；认不出先不报错，等失焦再提示
   const updateHex = (value: string) => {
     setHexText(value)
-    const parsed = parseColor(value)
-    if (parsed) {
-      apply(parsed)
-    } else {
-      setError('认不出这个颜色，试试 #2563eb、rgb(37, 99, 235) 或 hsl(221, 83%, 53%)')
-    }
+    const parsed = parseHexInput(value)
+    if (parsed) apply(parsed, { syncText: false })
+    else if (!value.trim()) setError('')
+  }
+
+  // 失焦时才把文本规范成完整 HEX（#256 → #225566），此时用户已经编辑完
+  const commitHex = () => {
+    const parsed = parseHexInput(hexText)
+    if (parsed) apply(parsed)
+    else if (hexText.trim()) setError('认不出这个颜色，试试 #2563eb、#256、rgb(37, 99, 235) 或 hsl(221, 83%, 53%)')
+    else setError('')
   }
 
   const pointerFraction = (element: HTMLElement, clientX: number, clientY: number) => {
@@ -101,7 +125,7 @@ export default function ColorTool() {
         ...hsvToRgb(hue, Math.round(point.x * 100), Math.round((1 - point.y) * 100)),
         a: color.a,
       },
-      true,
+      { keepHue: true },
     )
   }
 
@@ -110,7 +134,7 @@ export default function ColorTool() {
     const point = pointerFraction(hueRef.current, clientX, clientY)
     const nextHue = Math.min(359, Math.round(point.x * 360))
     setHue(nextHue)
-    apply({ ...hsvToRgb(nextHue, hsv.s, hsv.v), a: color.a }, true)
+    apply({ ...hsvToRgb(nextHue, hsv.s, hsv.v), a: color.a }, { keepHue: true })
   }
 
   const startDrag = (
@@ -230,6 +254,10 @@ export default function ColorTool() {
                   aria-label="HEX 颜色"
                   placeholder="#2563eb"
                   onChange={(event) => updateHex(event.target.value)}
+                  onBlur={commitHex}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }}
                 />
               </label>
               <div className="color-presets">
