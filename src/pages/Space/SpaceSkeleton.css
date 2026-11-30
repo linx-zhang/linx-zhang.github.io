@@ -43,6 +43,34 @@
   width: 34%;
 }
 
+/* 首页文章是「标题 + 日期」单行，去掉图标、改成同一行两端对齐 */
+.space-skeleton.is-post {
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.space-skeleton.is-post + .space-skeleton.is-post {
+  border-top: 1px solid #e5e7eb;
+}
+
+.space-skeleton.is-post .space-skeleton-lines {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.space-skeleton.is-post .space-skeleton-line {
+  width: 62%;
+}
+
+.space-skeleton.is-post .space-skeleton-line.is-short {
+  flex: none;
+  width: 5.5rem;
+}
+
 @keyframes space-skeleton-pulse {
   0%,
   100% {
@@ -57,5 +85,17 @@
   .space-skeleton-box,
   .space-skeleton-line {
     animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .space-skeleton.is-post .space-skeleton-lines {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .space-skeleton.is-post .space-skeleton-line.is-short {
+    width: 34%;
   }
 }

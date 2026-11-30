@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Memo } from '@/api/memos'
 
@@ -9,19 +9,8 @@ const api = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
 }))
-const confirmState = vi.hoisted(() => ({
-  config: null as null | { onConfirm: () => Promise<void> },
-}))
 
 vi.mock('@/api/memos', () => ({ memoApi: api }))
-vi.mock('@/components/ConfirmDialog/useConfirm', () => ({
-  useConfirm: () => ({
-    confirm: (config: { onConfirm: () => Promise<void> }) => {
-      confirmState.config = config
-    },
-    dialog: null,
-  }),
-}))
 
 import SpaceMemos from './SpaceMemos'
 
@@ -39,7 +28,6 @@ function memo(id: number): Memo {
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset())
-  confirmState.config = null
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockReturnValue({ matches: true }),
@@ -89,11 +77,8 @@ describe('SpaceMemos pagination', () => {
     await waitFor(() => expect(container.querySelectorAll('.space-memo')).toHaveLength(20))
 
     fireEvent.click(screen.getAllByLabelText('删除')[0])
-    expect(confirmState.config).not.toBeNull()
-    await act(async () => {
-      await confirmState.config?.onConfirm()
-    })
     await waitFor(() => expect(container.querySelectorAll('.space-memo')).toHaveLength(19))
+    expect(api.remove).toHaveBeenCalledWith(1)
 
     fireEvent.click(screen.getByRole('button', { name: '加载更多' }))
     await waitFor(() => expect(container.querySelectorAll('.space-memo')).toHaveLength(24))

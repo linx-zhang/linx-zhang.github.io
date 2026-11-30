@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import DatePicker from '@/components/DatePicker'
-import { useConfirm } from '@/components/ConfirmDialog/useConfirm'
 import { errorMessage } from '@/api/errors'
 import { memoApi } from '@/api/memos'
 import type { Memo, MemoSummary } from '@/api/memos'
 import { useInfiniteList } from '@/hooks/useInfiniteList'
 import { useResource } from '@/hooks/useResource'
 import { MEMO_BODY_MAX } from '@/constants'
+import { copyText } from '@/utils/clipboard'
 import { formatDate, localDayEndUtc, localDayStartUtc } from '@/utils/format'
 import { monthGrid, startOfMonth, today } from '@/utils/calendar'
 import SpaceCalendar from './SpaceCalendar'
@@ -200,11 +200,20 @@ function MemoText({
  * 输入区、就地编辑、筛选和月历编排，切到消耗品时整块卸载。
  */
 export default function SpaceMemos({ userId, view, initialDay }: Props) {
-  const { confirm, dialog } = useConfirm()
   const [filter, setFilter] = useState<MemoFilter>('all')
+  const [copiedId, setCopiedId] = useState<number | null>(null)
+  const [removingId, setRemovingId] = useState<number | null>(null)
+  const [actionError, setActionError] = useState('')
+  const copiedTimerRef = useRef<number | null>(null)
   const [calendarRange, setCalendarRange] = useState<CalendarRange>(() =>
     calendarRangeFor(initialDay ?? today()),
   )
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current)
+    }
+  }, [])
 
   const updateCalendarRange = useCallback((firstDay: string, lastDay: string) => {
     const next = {
@@ -418,18 +427,35 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
     list.reload()
   }
 
-  const remove = (memo: Memo) => {
-    confirm({
-      title: '删除这条备忘录？',
-      description: '删除后不再出现在列表里。',
-      confirmText: '删除',
-      tone: 'danger',
-      onConfirm: async () => {
-        await memoApi.remove(memo.id)
-        list.setItems((prev) => prev.filter((item) => item.id !== memo.id))
-        summaryQuery.reload()
-      },
-    })
+  const copyMemo = async (memo: Memo) => {
+    setActionError('')
+    const copied = await copyText(memo.body)
+    if (!copied) {
+      setActionError('复制失败，请检查浏览器的剪贴板权限。')
+      return
+    }
+    setCopiedId(memo.id)
+    if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current)
+    copiedTimerRef.current = window.setTimeout(() => {
+      setCopiedId(null)
+      copiedTimerRef.current = null
+    }, 1600)
+  }
+
+  /** 删除不弹二次确认：图标本身就在列表右侧，误触成本低，删完直接本地移除 */
+  const remove = async (memo: Memo) => {
+    if (removingId !== null) return
+    setActionError('')
+    setRemovingId(memo.id)
+    try {
+      await memoApi.remove(memo.id)
+      list.setItems((prev) => prev.filter((item) => item.id !== memo.id))
+      summaryQuery.reload()
+    } catch (err) {
+      setActionError(errorMessage(err))
+    } finally {
+      setRemovingId(null)
+    }
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -563,6 +589,12 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
             </div>
           </div>
 
+          {actionError && (
+            <p className="space-error" role="alert">
+              {actionError}
+            </p>
+          )}
+
           {status === 'error' && (
             <div className="space-state space-state-error">
               <p>{error}</p>
@@ -679,16 +711,38 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
                       {!memo.done && <span>{formatDate(memo.created_at)}</span>}
                     </MemoText>
 
-                    <button
-                      type="button"
-                      className="space-del"
-                      aria-label="删除"
-                      onClick={() => remove(memo)}
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                        <path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" />
-                      </svg>
-                    </button>
+                    <div className="space-memo-actions">
+                      <button
+                        type="button"
+                        className={copiedId === memo.id ? 'space-copy is-copied' : 'space-copy'}
+                        aria-label={copiedId === memo.id ? '已复制' : '复制'}
+                        title={copiedId === memo.id ? '已复制' : '复制到剪贴板'}
+                        onClick={() => void copyMemo(memo)}
+                      >
+                        {copiedId === memo.id ? (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                            <path d="M20 7L9 18 4 13" />
+                          </svg>
+                        ) : (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                            <rect x="8" y="8" width="11" height="11" rx="2" />
+                            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                          </svg>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="space-del"
+                        aria-label="删除"
+                        disabled={removingId === memo.id}
+                        onClick={() => void remove(memo)}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                          <path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" />
+                        </svg>
+                      </button>
+                    </div>
                   </article>
                 )
               })}
@@ -719,8 +773,6 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
           onCreate={createFromCalendar}
         />
       )}
-
-      {dialog}
     </>
   )
 }

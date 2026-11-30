@@ -274,6 +274,14 @@
   font-weight: 600;
 }
 
+.space-memo-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.space-copy,
 .space-del {
   flex: 0 0 auto;
   width: 34px;
@@ -286,13 +294,24 @@
   cursor: pointer;
 }
 
+.space-copy svg,
 .space-del svg {
   width: 17px;
   height: 17px;
 }
 
-.space-del:hover {
+.space-copy:hover,
+.space-del:hover:not(:disabled) {
   color: #4b5563;
+}
+
+.space-copy.is-copied {
+  color: #047857;
+}
+
+.space-del:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .space-more {

@@ -181,6 +181,9 @@ export default function QrTool() {
             color: { dark: '#111827', light: '#ffffff' },
           })
           if (cancelled) return
+          // qrcode 会把像素尺寸写成 640px 内联宽高；清掉后由 CSS 按容器等比缩放
+          canvas.style.width = ''
+          canvas.style.height = ''
           if (logo) drawLogo(ctx, logo, canvasSize, logoPercent, shape)
           setBusy(false)
         } catch {

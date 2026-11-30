@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { errorMessage } from '@/api/errors'
@@ -7,13 +7,15 @@ import type { Comment, Post, PostNeighbors } from '@/api/blog'
 import { useAuth } from '@/auth/AuthProvider'
 import { usePermission } from '@/auth/usePermission'
 import { useResource } from '@/hooks/useResource'
-import MarkdownView from '@/components/MarkdownView'
 import MarkdownEditor from '@/components/MarkdownEditor'
 import Avatar from '@/components/Avatar'
 import { useConfirm } from '@/components/ConfirmDialog/useConfirm'
 import { COMMENT_BODY_MAX, POST_TITLE_MAX } from '@/constants'
 import { formatTimestamp } from '@/utils/format'
 import './Blog.css'
+
+/** 正文渲染栈（remark / rehype / Prism）接近 1 MB，独立拆包：标题与操作先出现，正文再补 */
+const MarkdownView = lazy(() => import('@/components/MarkdownView'))
 
 function commentOrder(a: Comment, b: Comment): number {
   if (a.created_at === b.created_at) return a.id - b.id
@@ -383,7 +385,20 @@ export default function PostDetail() {
               </div>
             )}
             {postActionError && <p className="comment-error">{postActionError}</p>}
-            <MarkdownView className="post-body" content={post.body_md} />
+            <Suspense
+              fallback={
+                <div className="post-body post-body-loading" role="status" aria-live="polite">
+                  <span className="post-body-loading-label">正文加载中…</span>
+                  <span className="post-body-loading-line" />
+                  <span className="post-body-loading-line is-mid" />
+                  <span className="post-body-loading-line is-short" />
+                  <span className="post-body-loading-line" />
+                  <span className="post-body-loading-line is-mid" />
+                </div>
+              }
+            >
+              <MarkdownView className="post-body" content={post.body_md} />
+            </Suspense>
           </>
         )}
       </article>
