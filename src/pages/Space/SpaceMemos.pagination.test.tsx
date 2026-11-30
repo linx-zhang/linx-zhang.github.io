@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Memo } from '@/api/memos'
 
@@ -77,6 +77,8 @@ describe('SpaceMemos pagination', () => {
     await waitFor(() => expect(container.querySelectorAll('.space-memo')).toHaveLength(20))
 
     fireEvent.click(screen.getAllByLabelText('删除')[0])
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: '删除' }))
     await waitFor(() => expect(container.querySelectorAll('.space-memo')).toHaveLength(19))
     expect(api.remove).toHaveBeenCalledWith(1)
 

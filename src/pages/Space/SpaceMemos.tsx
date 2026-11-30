@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import DatePicker from '@/components/DatePicker'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import { errorMessage } from '@/api/errors'
 import { memoApi } from '@/api/memos'
 import type { Memo, MemoSummary } from '@/api/memos'
@@ -25,6 +26,12 @@ const FILTERS: { key: MemoFilter; label: string }[] = [
 function dayLabel(day: string, todayKey: string): string {
   // 同一年沿用 12-03；跨年必须带年份，否则 2027 的条目会被看成今年
   return day.startsWith(todayKey.slice(0, 4)) ? day.slice(5) : day
+}
+
+/** 删除确认里的一行摘要：压平换行并截断，避免长备忘录把弹窗撑得过高 */
+function memoExcerpt(body: string, max = 64): string {
+  const text = body.replace(/\s+/g, ' ').trim()
+  return text.length > max ? `${text.slice(0, max)}…` : text
 }
 
 export function dueMeta(dueAt: string): { text: string; tone: 'today' | 'late' | 'later' } {
@@ -202,7 +209,9 @@ function MemoText({
 export default function SpaceMemos({ userId, view, initialDay }: Props) {
   const [filter, setFilter] = useState<MemoFilter>('all')
   const [copiedId, setCopiedId] = useState<number | null>(null)
-  const [removingId, setRemovingId] = useState<number | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Memo | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [actionError, setActionError] = useState('')
   const copiedTimerRef = useRef<number | null>(null)
   const [calendarRange, setCalendarRange] = useState<CalendarRange>(() =>
@@ -273,7 +282,11 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
 
   useEffect(() => {
     if (!expanded) return
-    const timer = window.setTimeout(() => textareaRef.current?.focus(), 60)
+    const timer = window.setTimeout(() => {
+      // 输入区自动聚焦有 60ms 延迟；如果这段时间里已经弹出确认框，不能把焦点抢回去
+      if (document.querySelector('[role="dialog"]')) return
+      textareaRef.current?.focus()
+    }, 60)
     return () => window.clearTimeout(timer)
   }, [expanded])
 
@@ -442,19 +455,32 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
     }, 1600)
   }
 
-  /** 删除不弹二次确认：图标本身就在列表右侧，误触成本低，删完直接本地移除 */
-  const remove = async (memo: Memo) => {
-    if (removingId !== null) return
-    setActionError('')
-    setRemovingId(memo.id)
+  /** 先弹确认并给出正文摘要；确认后才发请求，失败留在弹窗里可重试 */
+  const requestRemove = (memo: Memo) => {
+    if (deleting) return
+    setDeleteError('')
+    setDeleteTarget(memo)
+  }
+
+  const cancelRemove = () => {
+    if (deleting) return
+    setDeleteTarget(null)
+    setDeleteError('')
+  }
+
+  const confirmRemove = async () => {
+    if (!deleteTarget || deleting) return
+    setDeleting(true)
+    setDeleteError('')
     try {
-      await memoApi.remove(memo.id)
-      list.setItems((prev) => prev.filter((item) => item.id !== memo.id))
+      await memoApi.remove(deleteTarget.id)
+      list.setItems((prev) => prev.filter((item) => item.id !== deleteTarget.id))
       summaryQuery.reload()
+      setDeleteTarget(null)
     } catch (err) {
-      setActionError(errorMessage(err))
+      setDeleteError(errorMessage(err))
     } finally {
-      setRemovingId(null)
+      setDeleting(false)
     }
   }
 
@@ -735,8 +761,8 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
                         type="button"
                         className="space-del"
                         aria-label="删除"
-                        disabled={removingId === memo.id}
-                        onClick={() => void remove(memo)}
+                        disabled={deleting}
+                        onClick={() => requestRemove(memo)}
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                           <path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" />
@@ -771,6 +797,34 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
           onRetry={calendarQuery.reload}
           onToggleDone={(memo) => void toggleDoneInCalendar(memo)}
           onCreate={createFromCalendar}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="删除这条备忘录？"
+          confirmText="删除"
+          cancelText="取消"
+          pendingText="删除中…"
+          tone="danger"
+          pending={deleting}
+          onConfirm={() => {
+            void confirmRemove()
+          }}
+          onCancel={cancelRemove}
+          description={
+            <>
+              <p className="space-delete-excerpt">「{memoExcerpt(deleteTarget.body)}」</p>
+              <p className="space-delete-hint">
+                删除后会立即从列表和月历中移除，不能在这里撤销。需要保留的话，先取消并复制正文。
+              </p>
+              {deleteError && (
+                <p className="space-delete-error" role="alert">
+                  {deleteError}
+                </p>
+              )}
+            </>
+          }
         />
       )}
     </>

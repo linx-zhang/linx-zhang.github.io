@@ -300,9 +300,21 @@
   height: 17px;
 }
 
-.space-copy:hover,
-.space-del:hover:not(:disabled) {
+.space-copy:hover {
   color: #4b5563;
+}
+
+.space-del:hover:not(:disabled) {
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.space-copy:focus-visible,
+.space-del:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid #93c5fd;
+  outline-offset: 1px;
 }
 
 .space-copy.is-copied {
@@ -312,6 +324,33 @@
 .space-del:disabled {
   cursor: default;
   opacity: 0.5;
+}
+
+/* 删除确认：先给出正文摘要，用户能确认点的是哪一条，而不是只看到「删除」二字 */
+.space-delete-excerpt {
+  margin: 0 0 0.65rem;
+  padding: 0.6rem 0.7rem;
+  border-left: 3px solid #d1d5db;
+  border-radius: 0 6px 6px 0;
+  background: #f9fafb;
+  color: #1f2937;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.space-delete-hint {
+  margin: 0;
+}
+
+.space-delete-error {
+  margin: 0.7rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 .space-more {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
@@ -54,14 +54,52 @@ describe('SpaceMemos actions', () => {
     expect(await screen.findByRole('button', { name: '已复制' })).toBeTruthy()
   })
 
-  it('点删除直接调用接口并移除条目，不再走二次确认', async () => {
+  it('点删除先打开确认弹窗，默认聚焦取消，取消不发请求', async () => {
     render(<SpaceMemos userId={1} view="list" />)
 
     await screen.findByText('周五前交周报')
     fireEvent.click(screen.getByRole('button', { name: '删除' }))
 
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('删除这条备忘录？')).toBeTruthy()
+    expect(within(dialog).getByText('「周五前交周报」')).toBeTruthy()
+    expect(api.remove).not.toHaveBeenCalled()
+
+    const cancel = within(dialog).getByRole('button', { name: '取消' })
+    await waitFor(() => expect(document.activeElement).toBe(cancel))
+    fireEvent.click(cancel)
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(api.remove).not.toHaveBeenCalled()
+  })
+
+  it('确认删除后才调用接口并移除条目', async () => {
+    render(<SpaceMemos userId={1} view="list" />)
+
+    await screen.findByText('周五前交周报')
+    fireEvent.click(screen.getByRole('button', { name: '删除' }))
+
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: '删除' }))
+
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith(7))
     await waitFor(() => expect(screen.queryByText('周五前交周报')).toBeNull())
-    expect(screen.queryByText('删除这条备忘录？')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('删除失败时保留弹窗和条目，并在弹窗内显示错误', async () => {
+    api.remove.mockRejectedValueOnce(new Error('boom'))
+    render(<SpaceMemos userId={1} view="list" />)
+
+    await screen.findByText('周五前交周报')
+    fireEvent.click(screen.getByRole('button', { name: '删除' }))
+
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: '删除' }))
+
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('请求失败')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.queryByText('周五前交周报')).not.toBeNull()
+    expect((within(dialog).getByRole('button', { name: '删除' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

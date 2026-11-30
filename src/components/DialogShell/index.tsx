@@ -16,6 +16,8 @@ export interface DialogShellProps {
   blocking?: boolean
   /** 卡片没有标题元素时，用 aria-label 描述；有标题则通过 children 回调传入 id 给 aria-labelledby */
   ariaLabel?: string
+  /** 说明文字元素 id，让屏幕阅读器把标题之外的风险提示一起读出来 */
+  describedBy?: string
   /** 覆盖卡片最大宽度等内联样式 */
   cardStyle?: CSSProperties
   /** 初始聚焦选择器，默认取卡片内第一个可聚焦元素 */
@@ -33,6 +35,7 @@ export default function DialogShell({
   onClose,
   blocking = false,
   ariaLabel,
+  describedBy,
   cardStyle,
   initialFocusSelector,
   children,
@@ -106,6 +109,7 @@ export default function DialogShell({
         aria-modal="true"
         aria-label={ariaLabel}
         aria-labelledby={ariaLabel ? undefined : titleId}
+        aria-describedby={describedBy}
         style={cardStyle}
       >
         {children(titleId)}

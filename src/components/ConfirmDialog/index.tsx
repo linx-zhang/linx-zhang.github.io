@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 import DialogShell from '@/components/DialogShell'
 import './ConfirmDialog.css'
@@ -27,20 +28,27 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const descriptionId = useId()
+
   return (
     <DialogShell
       overlayClassName="confirm-overlay"
       cardClassName="confirm-card"
       onClose={onCancel}
       blocking={pending}
-      initialFocusSelector=".confirm-confirm"
+      describedBy={description ? descriptionId : undefined}
+      initialFocusSelector={tone === 'danger' ? '.confirm-cancel' : '.confirm-confirm'}
     >
       {(titleId) => (
         <>
           <h2 id={titleId} className="confirm-title">
             {title}
           </h2>
-          {description && <div className="confirm-desc">{description}</div>}
+          {description && (
+            <div id={descriptionId} className="confirm-desc">
+              {description}
+            </div>
+          )}
           <div className="confirm-actions">
             <button
               type="button"
