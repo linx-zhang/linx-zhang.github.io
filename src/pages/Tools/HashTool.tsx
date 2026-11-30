@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '@/hooks/useCopy'
-import { HASH_ALGORITHMS, formatBytes, formatFileTime, hashFile, normalizeHash, verifyHash } from './hash'
+import {
+  HASH_ALGORITHMS,
+  formatBytes,
+  formatFileTime,
+  hashFile,
+  isSameHash,
+  matchHashAll,
+  normalizeHash,
+} from './hash'
 import type { HashAlgorithm, HashResults } from './hash'
 
 interface Entry {
@@ -113,16 +121,26 @@ export default function HashTool() {
   const current = progress ? entries[progress.index] : undefined
   const currentRatio = progress?.ratio ?? 0
 
+  // 一段哈希可能命中多个文件：全部收下，界面据此把每个命中的文件、每一行都标出来
+  const matches = hasResult && verifyText.trim()
+    ? matchHashAll(verifyText, entries, (entry) => entry.hashes)
+    : []
+  const matchedIndexes = new Set(matches.map((match) => match.index))
+
   const verifyState = (() => {
     if (!verifyText.trim() || !hasResult) return null
     if (!normalizeHash(verifyText)) {
       return { ok: false, text: '看起来不是一段哈希：MD5 32 位、SHA-1 40 位、SHA-256 64 位、SHA-512 128 位' }
     }
-    for (const entry of entries) {
-      const hit = verifyHash(verifyText, entry.hashes)
-      if (hit) return { ok: true, text: `与 ${entry.file.name} 的 ${hit.label} 一致` }
+    if (!matches.length) return { ok: false, text: '与已算出的哈希都不一致' }
+
+    const labels = Array.from(new Set(matches.map((match) => match.hit.label))).join(' / ')
+    const names = matches.map((match) => match.item.file.name)
+    if (names.length === 1) return { ok: true, text: `与 ${names[0]} 的 ${labels} 一致` }
+    return {
+      ok: true,
+      text: `与 ${names.length} 个文件的 ${labels} 一致：${names.slice(0, 3).join('、')}${names.length > 3 ? ` 等 ${names.length} 个` : ''}`,
     }
-    return { ok: false, text: '与已算出的哈希都不一致' }
   })()
 
   return (
@@ -198,9 +216,13 @@ export default function HashTool() {
       {!algorithms.length && <p className="tool-error">至少选一个算法</p>}
 
       {entries.map((entry, index) => (
-        <section className="hash-file" key={`${entry.file.name}-${index}`}>
+        <section
+          className={matchedIndexes.has(index) ? 'hash-file is-match' : 'hash-file'}
+          key={`${entry.file.name}-${index}`}
+        >
           <div className="hash-file-head">
             <strong title={entry.file.name}>{entry.file.name}</strong>
+            {matchedIndexes.has(index) && <span className="hash-hit">命中</span>}
             <span className="tool-meta">
               {formatBytes(entry.file.size)} · 修改于 {formatFileTime(entry.file.lastModified)}
             </span>
@@ -212,8 +234,10 @@ export default function HashTool() {
             {HASH_ALGORITHMS.filter((item) => algorithms.includes(item.value)).map((item) => {
               const value = entry.hashes[item.value]
               const key = `${index}-${item.value}`
+              // 命中的那一行逐行高亮：同一段哈希可能同时对上 MD5 与 SHA-256 两行以外的多个文件
+              const matched = isSameHash(value, verifyText)
               return (
-                <li className="hash-row" key={item.value}>
+                <li className={matched ? 'hash-row is-match' : 'hash-row'} key={item.value}>
                   <span className="hash-alg">{item.label}</span>
                   <code className="hash-value">{value ?? (busy ? '计算中…' : '—')}</code>
                   <button

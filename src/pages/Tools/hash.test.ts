@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatFileTime, normalizeHash, verifyHash } from './hash'
+import { formatBytes, formatFileTime, isSameHash, matchHashAll, normalizeHash, verifyHash } from './hash'
 
 describe('formatBytes', () => {
   it('小文件按字节显示，不四舍五入成 0 KB', () => {
@@ -79,5 +79,46 @@ describe('verifyHash', () => {
   it('不一致或空输入返回 null', () => {
     expect(verifyHash('11111111111111111111111111111111', results)).toBeNull()
     expect(verifyHash('   ', results)).toBeNull()
+  })
+})
+
+describe('matchHashAll', () => {
+  const sha256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+  const md5 = '900150983cd24fb0d6963f7d28e17f72'
+  const files = [
+    { name: 'a.zip', hashes: { sha256 } },
+    { name: 'b.zip', hashes: { sha256: 'deadbeef' } },
+    // 同一份文件选进来两次，或两份内容相同的拷贝：都要算命中
+    { name: 'a - 副本.zip', hashes: { sha256 } },
+    { name: 'setup.exe', hashes: { md5 } },
+  ]
+
+  it('返回全部命中而不是第一个，重复内容的不同文件都列出来', () => {
+    const hits = matchHashAll(sha256, files, (file) => file.hashes)
+    expect(hits.map((hit) => hit.item.name)).toEqual(['a.zip', 'a - 副本.zip'])
+    expect(hits.every((hit) => hit.hit.algorithm === 'sha256')).toBe(true)
+  })
+
+  it('带文件名或大写粘贴时同样能命中多个', () => {
+    expect(matchHashAll(`${sha256.toUpperCase()}  a.zip`, files, (file) => file.hashes)).toHaveLength(2)
+  })
+
+  it('没有命中或不是哈希时返回空数组', () => {
+    expect(matchHashAll('11111111111111111111111111111111', files, (file) => file.hashes)).toEqual([])
+    expect(matchHashAll('not-a-hash', files, (file) => file.hashes)).toEqual([])
+  })
+})
+
+describe('isSameHash', () => {
+  const sha256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+
+  it('逐行比对时忽略大小写与前后空格', () => {
+    expect(isSameHash(sha256, ` ${sha256.toUpperCase()} `)).toBe(true)
+  })
+
+  it('未算出、或值不等时不高亮', () => {
+    expect(isSameHash(undefined, sha256)).toBe(false)
+    expect(isSameHash('deadbeef', sha256)).toBe(false)
+    expect(isSameHash(sha256, '')).toBe(false)
   })
 })

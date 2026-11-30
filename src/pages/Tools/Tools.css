@@ -1046,6 +1046,31 @@ a.tool-button {
   color: #b91c1c;
 }
 
+/* 校验命中：命中文件整块淡绿描边，命中的那一行哈希加粗变绿，
+   让「同一段哈希对上多个文件」在长列表里也能一眼看出是哪些 */
+.hash-file.is-match {
+  border-color: #bbf7d0;
+  background: #f7fdf9;
+}
+
+.hash-hit {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.hash-row.is-match .hash-alg {
+  color: #15803d;
+}
+
+.hash-row.is-match .hash-value {
+  color: #15803d;
+  font-weight: 600;
+}
+
 /* ===== 万年历 =====
    宽屏左侧月历 + 右侧当天详情，窄屏上下堆叠。
    单元格用发丝分隔线而不是卡片阴影，和全站克制的灰调一致。 */

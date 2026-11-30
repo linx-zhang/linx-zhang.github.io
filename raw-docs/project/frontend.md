@@ -122,6 +122,8 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 校验那一侧只做纯函数：`normalizeHash()` 把 `sha256sum` 的 `hash  file` / `*file`、certutil 的两位一空格、`SHA256: ` 前缀统一洗成小写十六进制，`verifyHash()` 再逐算法比对——所以粘贴时大小写、空格、带文件名都不影响结果。这三条规则都有用例，改动时别只测界面。
 
+命中不止一个文件时（同一份文件选了两次、多份拷贝、打包前后的副本），`matchHashAll()` 返回一份 `HashMatch[]`，入口不再只留第一个命中：所有命中的文件卡片一起标 `is-match`、挂「命中」角标，卡片里命中的那一行（`isSameHash()` 判等）单独加粗变绿；裁决文案按命中数分三档——单个写文件名，多个写「与 N 个文件的 SHA-256 一致：a、b、c」，超过 3 个折叠成「a 等 N 个」。逐行高亮是刻意的：同一文件的其他算法行不该跟着变色。
+
 权限码本身也由后端下发：`/api/auth/me` 返回 `permissions` 数组，前端 `usePermission().has(code)` 消费，页面里不写 `role === 'admin'` 这种硬编码。角色改名、加一个 `internal` 角色，前端一行都不用改。
 
 ## 六、样式：全局层 + 页面层

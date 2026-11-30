@@ -135,3 +135,33 @@ export function verifyHash(raw: string, results: HashResults): VerifyHit | null 
   }
   return null
 }
+
+export interface HashMatch<T> {
+  index: number
+  item: T
+  hit: VerifyHit
+}
+
+/**
+ * 一段粘贴的哈希可能同时对应多个条目——同一份文件选了两次、多份拷贝、打包前后的同名副本。
+ * 这里返回**全部**命中，而不是第一个；界面据此高亮每一个文件里对应的那一行。
+ */
+export function matchHashAll<T>(
+  raw: string,
+  items: readonly T[],
+  getResults: (item: T) => HashResults,
+): HashMatch<T>[] {
+  if (!normalizeHash(raw)) return []
+  const matches: HashMatch<T>[] = []
+  items.forEach((item, index) => {
+    const hit = verifyHash(raw, getResults(item))
+    if (hit) matches.push({ index, item, hit })
+  })
+  return matches
+}
+
+/** 某一行的哈希值是否就是用户粘贴的那一段（用于逐行高亮，不需要再算一遍算法归属） */
+export function isSameHash(value: string | undefined, raw: string): boolean {
+  const wanted = normalizeHash(raw)
+  return Boolean(wanted && value && value === wanted)
+}
