@@ -178,7 +178,7 @@ const TOOLS: ToolMeta[] = [
     Component: NamingTool,
     hint: 'camel / snake / 常量 · 八种写法',
     detail:
-      '输入 pythonLanguage、python_language、PYTHON_LANGUAGE 任意一种，一次给出 camelCase、PascalCase、snake_case、CONSTANT_CASE、kebab-case 等八种写法，逐条可复制。缩写按 Python 生态当普通词（UserId）；名字里真的有 id、url 这类跨生态写法不一致的缩写时，结果下面补一句说明。',
+      '输入 user_id、userId、USER_ID 任意一种，一次给出 camelCase、PascalCase、snake_case、CONSTANT_CASE、kebab-case 等八种写法，逐条可复制；命中 id、url 这类各家写法不一致的缩写时，结果下面补一行小字说明。',
     icon: (
       <ToolIcon>
         <path d="M5.6 18 8.9 6.6 12.2 18" />
@@ -381,4 +381,5 @@ export default function Tools() {
     </div>
   )
 }
+
 

@@ -1,4 +1,4 @@
-/* 命名转换：输入框 + 八行结果 + 命中缩写时的一句提示。配色沿用站内低饱和灰调。 */
+/* 命名转换：输入框 + 八行结果 + 命中争议缩写时的一句小字提示。配色沿用站内低饱和灰调。 */
 
 .naming-input-row {
   display: flex;
@@ -85,35 +85,27 @@
   color: #9ca3af;
 }
 
-/* 只有名字里命中 id、url 这类跨生态有分歧的缩写时才出现，不常驻 */
+/* 只有输入命中 id、url 这类争议缩写时才出现，一行小字，不常驻 */
 .naming-notes {
-  margin-top: 0.9rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #f9fafb;
+  margin-top: 0.85rem;
 }
 
 .naming-note {
   margin: 0;
-  font-size: 0.76rem;
-  line-height: 1.7;
-  color: #6b7280;
+  font-size: 0.72rem;
+  line-height: 1.65;
+  color: #9ca3af;
 }
 
 .naming-note + .naming-note {
-  margin-top: 0.2rem;
+  margin-top: 0.15rem;
 }
 
 .naming-note code {
-  margin-right: 0.45rem;
-  padding: 0.05rem 0.3rem;
-  border-radius: 5px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  margin-right: 0.35rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
-  color: #1f2937;
+  font-size: 0.7rem;
+  color: #6b7280;
 }
 
 @media (max-width: 720px) {

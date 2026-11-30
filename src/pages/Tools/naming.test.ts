@@ -87,11 +87,11 @@ describe('八种风格', () => {
 })
 
 describe('缩写提示', () => {
-  it('名字里有 id 时才给提示，并说明 Python 生态的写法', () => {
+  it('名字里有 id 时才给提示，并说明另一种写法', () => {
     const notes = notesFor(['user', 'id'])
     expect(notes).toHaveLength(1)
     expect(notes[0].word).toBe('id')
-    expect(notes[0].note).toContain('UserId')
+    expect(notes[0].note).toContain('UserID')
   })
 
   it('普通词不给提示，列表保持为空', () => {
@@ -110,3 +110,4 @@ describe('缩写提示', () => {
     }
   })
 })
+

@@ -192,7 +192,7 @@ npm run test
 | `hash` | 文件哈希：拖放 / 点选文件，MD5・SHA-1・SHA-256・SHA-512 多选；粘贴一段哈希核对时，所有命中的文件一起标绿，命中行单独加粗 | 本地（`hash-wasm`，8MB 分块，WASM 按需 `import()`） |
 | `stock` | 股票跟踪：多名称 → 复制提示词 → 粘回合并 JSON；本地算 MA / RSI / 波动 / 回撤，日 K 与趋势图切换，RSI 冷热条只做提示，不给买卖指令；解析结果与名单存本机缓存，重开页面直接显示上次那轮 | 本地（豆包返回的 OHLC + 结论，不抓行情；`localStorage` 只存文本，不上传） |
 | `json` | JSON 格式化 / 压缩 / 树形折叠 | 本地 |
-| `naming` | 命名转换：一个词进，camelCase / PascalCase / snake_case / CONSTANT_CASE / kebab / dot / Title / flat 八种出，逐条可复制；缩写统一按 Python 生态当普通词（UserId），命中 id、url 这类跨生态写法不一致的词时才补一句提示 | 本地（纯字符串切词，`naming.ts` 无依赖） |
+| `naming` | 命名转换：一个词进，camelCase / PascalCase / snake_case / CONSTANT_CASE / kebab / dot / Title / flat 八种出，逐条可复制；缩写按普通词处理（UserId），命中 id、url 这类各家写法不一致的词时补一行小字 | 本地（纯字符串切词，`naming.ts` 无依赖） |
 | `sql` | SQL 格式化 + 语法高亮 | 本地（`sql-formatter` 负责排版，`highlight.ts` 自研分词上色，不引 UI / 编辑器库） |
 | `regex` | 正则测试：修饰符、捕获组 / 命名组、高亮、替换预览 | 本地（`RegExp`，零宽匹配手动推进，最多展示 100 条） |
 | `diff` | 文本 Diff：双文件上传 / 拖放，按行号对照，可忽略行尾空白 | 本地（`diff` 的 `diffLines` + `oneChangePerToken`，单边 1 GB / 10 万行上限） |
@@ -402,5 +402,6 @@ GitHub Pages 为纯静态托管，直接访问或刷新 `/wiki/xxx`、`/blog/xxx
 
 - 通过站内链接正常跳转时不会触发 404.html
 - 发布由 Actions 的 artifact 直出，不经过 Jekyll，产物不需要额外的静态站点标记文件。
+
 
 
