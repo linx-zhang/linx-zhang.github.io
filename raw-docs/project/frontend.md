@@ -120,7 +120,9 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 ### 命名转换怎么切词
 
-`src/pages/Tools/naming.ts` 的 `splitWords()` 用三段正则把任意写法切回词列表：小写/数字接大写是驼峰边界，连续大写接大写+小写是缩写边界（`HTTPServer` → `http` + `server`），分隔符统一换空格。数字故意不切——`utf8`、`http2` 是一个词，切了会变成 `utf_8`。八种风格都是同一份词列表的拼接结果，所以输入 `pyLang` 还是 `PY_LANG` 输出完全一致。缩写大小写存在社区分歧（Go 写 `UserID`，JS 多写 `UserId`），页面不判对错：PascalCase 给一个「缩写全大写」开关，另有 `NAMING_REFERENCE` 表逐条说明，`disputed` 标记只在表里出现一次，靠 `ACRONYMS` 集合与转换逻辑共用。
+`src/pages/Tools/naming.ts` 的 `splitWords()` 用三段正则把任意写法切回词列表：小写/数字接大写是驼峰边界，连续大写接大写+小写是缩写边界（`HTTPServer` → `http` + `server`），分隔符统一换空格。数字故意不切——`utf8`、`http2` 是一个词，切了会变成 `utf_8`。八种风格都是同一份词列表的拼接结果，所以 `Python Language`、`python_language`、`PYTHON_LANGUAGE` 输出完全一致。
+
+缩写大小写在社区里本来就有分歧（Go 写 `UserID`，JS 多写 `UserId`），页面不让人选：**规则直接按 Python 生态定死**，缩写当普通词处理（`UserId`、`Url`、`ApiKey`、`HttpClient`，常量层仍是 `USER_ID`），少一个开关少一种犹豫。代价是别的生态的习惯被压掉了，所以 `NAMING_NOTES` 留了一份「词 → 一句话」的映射：只有这次的词列表里真的命中 `id`、`url`、`http` 这类词时，才在结果下面补一行「Go 常写 UserID」。常驻的大对照表被删掉了——它会诱导用户逐条对照，而实际只需要知道「我要的这个词在本项目里怎么写」。
 
 ### 股票跟踪为什么把豆包那份 JSON 存本地
 

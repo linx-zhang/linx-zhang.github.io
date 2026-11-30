@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACRONYMS,
-  NAMING_REFERENCE,
+  NAMING_NOTES,
   NAMING_STYLES,
   convertName,
-  disputedWords,
+  notesFor,
   splitWords,
 } from './naming'
 
 describe('切词', () => {
   it('驼峰、下划线、连字符、点、空格都按同一个词列表处理', () => {
-    expect(splitWords('pyLang')).toEqual(['py', 'lang'])
-    expect(splitWords('py_lang')).toEqual(['py', 'lang'])
-    expect(splitWords('PY_LANG')).toEqual(['py', 'lang'])
-    expect(splitWords('py-lang')).toEqual(['py', 'lang'])
-    expect(splitWords('Py Lang')).toEqual(['py', 'lang'])
-    expect(splitWords('py.lang')).toEqual(['py', 'lang'])
+    expect(splitWords('pythonLanguage')).toEqual(['python', 'language'])
+    expect(splitWords('python_language')).toEqual(['python', 'language'])
+    expect(splitWords('PYTHON_LANGUAGE')).toEqual(['python', 'language'])
+    expect(splitWords('python-language')).toEqual(['python', 'language'])
+    expect(splitWords('Python Language')).toEqual(['python', 'language'])
+    expect(splitWords('python.language')).toEqual(['python', 'language'])
   })
 
   it('连续大写的缩写整体保留：HTTPServer 拆成 http + server', () => {
@@ -36,35 +36,35 @@ describe('切词', () => {
 })
 
 describe('八种风格', () => {
-  it('pyLang 得到 camel / Pascal / snake / 常量 / kebab / dot / title / flat', () => {
-    const result = convertName('pyLang')!
+  it('Python Language 两个词得到完整八种写法', () => {
+    const result = convertName('Python Language')!
     expect(result.values).toEqual({
-      camel: 'pyLang',
-      pascal: 'PyLang',
-      snake: 'py_lang',
-      constant: 'PY_LANG',
-      kebab: 'py-lang',
-      dot: 'py.lang',
-      title: 'Py Lang',
-      flat: 'pylang',
+      camel: 'pythonLanguage',
+      pascal: 'PythonLanguage',
+      snake: 'python_language',
+      constant: 'PYTHON_LANGUAGE',
+      kebab: 'python-language',
+      dot: 'python.language',
+      title: 'Python Language',
+      flat: 'pythonlanguage',
     })
   })
 
   it('输入已经是别的风格时得到同一组结果', () => {
-    const expected = convertName('pyLang')!.values
-    expect(convertName('PY_LANG')!.values).toEqual(expected)
-    expect(convertName('py-lang')!.values).toEqual(expected)
-    expect(convertName('Py Lang')!.values).toEqual(expected)
+    const expected = convertName('pythonLanguage')!.values
+    expect(convertName('PYTHON_LANGUAGE')!.values).toEqual(expected)
+    expect(convertName('python-language')!.values).toEqual(expected)
+    expect(convertName('Python Language')!.values).toEqual(expected)
   })
 
-  it('缩写大写开关只影响 PascalCase，camelCase 保持小写开头', () => {
-    const off = convertName('userId')!
-    expect(off.values.pascal).toBe('UserId')
-    const on = convertName('userId', { acronymUpper: true })!
-    expect(on.values.pascal).toBe('UserID')
-    expect(on.values.camel).toBe('userId')
-    expect(on.values.constant).toBe('USER_ID')
-    expect(on.values.kebab).toBe('user-id')
+  it('缩写按 Python 生态当普通词：UserId 而不是 UserID', () => {
+    const result = convertName('userId')!
+    expect(result.values.pascal).toBe('UserId')
+    expect(result.values.camel).toBe('userId')
+    expect(result.values.constant).toBe('USER_ID')
+    expect(result.values.kebab).toBe('user-id')
+    expect(convertName('htmlContent')!.values.pascal).toBe('HtmlContent')
+    expect(convertName('apiKey')!.values.pascal).toBe('ApiKey')
   })
 
   it('单段输入所有风格都只有这一段', () => {
@@ -86,28 +86,27 @@ describe('八种风格', () => {
   })
 })
 
-describe('惯用写法表', () => {
-  it('id、url 这类缩写被标成有争议，且表里三种写法齐全', () => {
-    const ids = NAMING_REFERENCE.map((row) => row.word)
-    expect(ids).toContain('id')
-    expect(ids).toContain('url')
-    for (const row of NAMING_REFERENCE) {
-      expect(row.camel.length).toBeGreaterThan(0)
-      expect(row.pascal.length).toBeGreaterThan(0)
-      expect(row.constant).toBe(row.constant.toUpperCase())
-      expect(row.note.length).toBeGreaterThan(10)
-    }
-    expect(NAMING_REFERENCE.find((row) => row.word === 'id')!.disputed).toBe(true)
+describe('缩写提示', () => {
+  it('名字里有 id 时才给提示，并说明 Python 生态的写法', () => {
+    const notes = notesFor(['user', 'id'])
+    expect(notes).toHaveLength(1)
+    expect(notes[0].word).toBe('id')
+    expect(notes[0].note).toContain('UserId')
   })
 
-  it('表里的缩写都在缩写集合里，避免两处各写一份', () => {
-    for (const row of NAMING_REFERENCE) {
-      expect(ACRONYMS.has(row.word)).toBe(true)
-    }
+  it('普通词不给提示，列表保持为空', () => {
+    expect(notesFor(['python', 'language'])).toEqual([])
   })
 
-  it('disputedWords 只挑出有争议的那几个词', () => {
-    expect(disputedWords(['user', 'id'])).toEqual(['id'])
-    expect(disputedWords(['foo', 'bar'])).toEqual([])
+  it('同一个词只提示一次，多个命中按出现顺序排列', () => {
+    const notes = notesFor(['url', 'user', 'id', 'url'])
+    expect(notes.map((item) => item.word)).toEqual(['url', 'id'])
+  })
+
+  it('所有提示词都在缩写集合里，文案也不是空串', () => {
+    for (const [word, note] of Object.entries(NAMING_NOTES)) {
+      expect(ACRONYMS.has(word)).toBe(true)
+      expect(note.length).toBeGreaterThan(10)
+    }
   })
 })

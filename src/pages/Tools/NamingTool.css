@@ -1,4 +1,4 @@
-/* 命名转换：输入框 + 八行结果 + 惯用写法列表。配色沿用站内低饱和灰调。 */
+/* 命名转换：输入框 + 八行结果 + 命中缩写时的一句提示。配色沿用站内低饱和灰调。 */
 
 .naming-input-row {
   display: flex;
@@ -11,28 +11,6 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.92rem;
   letter-spacing: 0.01em;
-}
-
-.naming-option {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
-  margin-top: 0.75rem;
-  font-size: 0.82rem;
-  color: #4b5563;
-  cursor: pointer;
-}
-
-.naming-option input {
-  margin-top: 0.2rem;
-  accent-color: #1f2937;
-}
-
-.naming-option small {
-  display: block;
-  margin-top: 0.15rem;
-  font-size: 0.72rem;
-  color: #9ca3af;
 }
 
 .naming-words {
@@ -107,61 +85,35 @@
   color: #9ca3af;
 }
 
-.naming-table {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.naming-table-row {
-  padding: 0.7rem 0.85rem;
+/* 只有名字里命中 id、url 这类跨生态有分歧的缩写时才出现，不常驻 */
+.naming-notes {
+  margin-top: 0.9rem;
+  padding: 0.6rem 0.8rem;
   border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
+  border-radius: 8px;
+  background: #f9fafb;
 }
 
-.naming-table-head {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.naming-table-head code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.85rem;
-  color: #1f2937;
-}
-
-.naming-flag {
-  padding: 0.05rem 0.35rem;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
-  font-size: 0.66rem;
-}
-
-.naming-table-cases {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.9rem;
-  margin-top: 0.45rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  color: #1f2937;
-}
-
-.naming-table-cases em {
-  margin-right: 0.3rem;
-  font-style: normal;
-  font-family: inherit;
-  font-size: 0.68rem;
-  color: #9ca3af;
-}
-
-.naming-table-note {
-  margin: 0.45rem 0 0;
+.naming-note {
+  margin: 0;
   font-size: 0.76rem;
-  line-height: 1.6;
+  line-height: 1.7;
   color: #6b7280;
+}
+
+.naming-note + .naming-note {
+  margin-top: 0.2rem;
+}
+
+.naming-note code {
+  margin-right: 0.45rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 5px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: #1f2937;
 }
 
 @media (max-width: 720px) {
