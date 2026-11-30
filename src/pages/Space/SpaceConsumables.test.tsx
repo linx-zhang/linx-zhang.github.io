@@ -68,7 +68,7 @@ describe('SpaceConsumables', () => {
     expect(screen.getByRole('status', { name: '加载中' })).toBeTruthy()
     expect(screen.getByText('加载中…')).toBeTruthy()
     expect(screen.queryByText('还没有记录')).toBeNull()
-    expect(container.querySelectorAll('.space-skeleton')).toHaveLength(3)
+    expect(container.querySelectorAll('.list-skeleton')).toHaveLength(3)
   })
 
   it('把该买的排在最前，并显示状态与剩余天数', async () => {

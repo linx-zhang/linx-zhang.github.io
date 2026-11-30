@@ -11,7 +11,7 @@ import { copyText } from '@/utils/clipboard'
 import { formatDate, localDayEndUtc, localDayStartUtc } from '@/utils/format'
 import { monthGrid, startOfMonth, today } from '@/utils/calendar'
 import SpaceCalendar from './SpaceCalendar'
-import SpaceSkeleton from './SpaceSkeleton'
+import ListSkeleton from '@/components/ListSkeleton'
 import { sortMemos } from './memoSort'
 import type { MemoFilter, MemoView } from './memoSort'
 import './SpaceMemos.css'
@@ -604,7 +604,7 @@ export default function SpaceMemos({ userId, view, initialDay }: Props) {
             </div>
           )}
 
-          {status === 'loading' && items.length === 0 && <SpaceSkeleton className="space-list" />}
+          {status === 'loading' && items.length === 0 && <ListSkeleton className="space-list" />}
 
           {status !== 'error' && items.length === 0 && status === 'ready' && (
             <div className="space-state">

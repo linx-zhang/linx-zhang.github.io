@@ -23,7 +23,7 @@ Vite 构建 ──► docs/ ──► GitHub Pages（静态托管）
 | 层 | 目录 | 负责 | 不该做 |
 |---|---|---|---|
 | 装配 | `main.tsx`、`routes.ts` | Provider、路由、深链恢复、懒加载 | 业务状态、请求细节 |
-| 页面 | `pages/*` | 一屏的编排、表单、交互、页面内状态 | 被别的层反向依赖 |
+| 页面 | `pages/*` | 一屏的编排、表单、交互、页面内状态 | 被别的层反向依赖，或去别的页面目录取实现 |
 | 通用 UI | `components/*` | 可复用弹窗、选择器、编辑器、布局、空态 | 依赖具体页面 |
 | 状态机 | `hooks/*` | `useResource` / `usePagedList` / `useInfiniteList` / 复制 | 依赖具体页面或视觉 |
 | 数据 | `api/*` | 请求函数、响应类型、错误判定 | 依赖 React、组件、页面 |
@@ -31,7 +31,7 @@ Vite 构建 ──► docs/ ──► GitHub Pages（静态托管）
 | 工具 | `utils/*` | 日历、农历、格式化、Markdown 编辑、剪贴板 | 依赖任何上层 |
 | 样式 | `styles/*`、各目录 `*.css` | 全局层叠、局部样式 | 用组件状态做选择器 |
 
-页面内部允许再拆「同目录私有文件」（例如 `pages/Space/` 下的 `memoSort.ts`、`consumableFormat.ts`、`useConsumables.ts`），它们不是公共层，不要求被别处复用。
+页面内部允许再拆「同目录私有文件」（例如 `pages/Space/` 下的 `memoSort.ts`、`consumableFormat.ts`、`useConsumables.ts`），它们不是公共层，不要求被别处复用；一旦别的页面也要用，就上移到 `components/`。
 
 ## 3. 依赖方向（CI 已强制）
 
@@ -41,9 +41,10 @@ Vite 构建 ──► docs/ ──► GitHub Pages（静态托管）
 - `api` 不能依赖 `auth/components/hooks/activity/pages`；
 - `hooks` 不能依赖 `components/pages`；
 - `components` 不能依赖 `pages`；
-- `auth`、`activity` 不能依赖 `pages`。
+- `auth`、`activity` 不能依赖 `pages`；
+- `pages` 内部只能引用自己的页面模块，不能跨页面目录取组件或工具。
 
-`pages` 可以依赖所有层；`main.tsx` 是组合根，不受限。同层依赖允许。
+`pages` 可以依赖所有下层；`main.tsx` 是组合根，不受限。同层依赖仅限同一个页面模块内。
 运行：
 
 ```powershell

@@ -22,7 +22,7 @@ describe('Home', () => {
     const { container } = renderHome()
 
     expect(screen.getByRole('status', { name: '加载中' })).toBeTruthy()
-    expect(container.querySelectorAll('.space-skeleton.is-post')).toHaveLength(3)
+    expect(container.querySelectorAll('.list-skeleton.is-post')).toHaveLength(3)
     expect(screen.queryByText('加载中…')).toBeNull()
   })
 

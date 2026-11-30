@@ -3,7 +3,7 @@ import { useConfirm } from '@/components/ConfirmDialog/useConfirm'
 import type { Consumable } from '@/api/consumables'
 import ConsumableCard from './ConsumableCard'
 import ConsumableForm from './ConsumableForm'
-import SpaceSkeleton from './SpaceSkeleton'
+import ListSkeleton from '@/components/ListSkeleton'
 import { useConsumables } from './useConsumables'
 import './SpaceConsumables.css'
 
@@ -97,7 +97,7 @@ export default function SpaceConsumables() {
       </div>
 
       {items.length === 0 && status === 'loading' && (
-        <SpaceSkeleton className="space-item-list" />
+        <ListSkeleton className="space-item-list" />
       )}
 
       {!adding && items.length === 0 && status === 'ready' && (

@@ -5,7 +5,7 @@
 //   api        HTTP/类型，只能依赖 utils
 //   hooks      通用状态机，可依赖 api/utils，不依赖具体组件/页面
 //   components 通用 UI，可依赖 api/auth/utils，不依赖 pages
-//   pages      页面与业务编排，可依赖所有层
+//   pages      页面与业务编排，可依赖所有层，但页面之间不互相取实现
 //
 // auth 与 activity 是横切关注点：允许被 components/pages 使用，也允许它们
 // 使用通用组件与 api；这里只挡住「横切层反向依赖页面」这种最难拆的依赖。
@@ -59,6 +59,13 @@ function layerOf(relPath) {
   return LAYERS.has(parts[0]) ? parts[0] : null
 }
 
+// 页面模块名，例如 pages/Home/index.tsx -> Home。页面内部可自由相对引用，
+// 但 pages/Home 不能去 pages/Space 里拿实现；共享组件应上移到 components。
+function pageOf(relPath) {
+  const parts = relPath.split('/')
+  return parts[0] === 'pages' ? parts[1] ?? '' : null
+}
+
 function resolveTarget(file, specifier) {
   let target
   if (specifier.startsWith('@/')) {
@@ -107,13 +114,17 @@ for (const file of await sourceFiles(SRC)) {
     if (targetLayer && forbidden.includes(targetLayer)) {
       violations.push(`${rel} -> ${targetLayer} (${specifier})`)
     }
+
+    if (layer === 'pages' && targetLayer === 'pages' && pageOf(rel) !== pageOf(target)) {
+      violations.push(`${rel} -> ${pageOf(target)} (${specifier})`)
+    }
   }
 }
 
 if (violations.length) {
   console.error('Layer check failed:')
   for (const item of violations) console.error(`  ${item}`)
-  console.error('\nAllowed: pages -> everything; components/hooks/api/utils -> lower layers only.')
+  console.error('\nAllowed: pages -> lower layers; pages -> own module only; components/hooks/api/utils -> lower layers only.')
   process.exit(1)
 }
 

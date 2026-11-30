@@ -1,6 +1,6 @@
-/* 列表骨架：备忘录与消耗品共用，形状按各自列表的真实卡片 */
+/* 通用列表骨架：默认对齐带图标的卡片，post 变体对齐单行「标题 + 日期」 */
 
-.space-skeleton {
+.list-skeleton {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
@@ -10,14 +10,14 @@
   background: #fff;
 }
 
-.space-skeleton-box,
-.space-skeleton-line {
+.list-skeleton-box,
+.list-skeleton-line {
   display: block;
   background: #eceff3;
-  animation: space-skeleton-pulse 1.5s ease-in-out infinite;
+  animation: list-skeleton-pulse 1.5s ease-in-out infinite;
 }
 
-.space-skeleton-box {
+.list-skeleton-box {
   flex: 0 0 auto;
   width: 18px;
   height: 18px;
@@ -25,7 +25,7 @@
   border-radius: 50%;
 }
 
-.space-skeleton-lines {
+.list-skeleton-lines {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -33,45 +33,45 @@
   gap: 0.42rem;
 }
 
-.space-skeleton-line {
+.list-skeleton-line {
   height: 0.8rem;
   width: 62%;
   border-radius: 4px;
 }
 
-.space-skeleton-line.is-short {
+.list-skeleton-line.is-short {
   width: 34%;
 }
 
-/* 首页文章是「标题 + 日期」单行，去掉图标、改成同一行两端对齐 */
-.space-skeleton.is-post {
+/* 单行文章列表：去掉图标，标题与日期两端对齐 */
+.list-skeleton.is-post {
   padding: 0.9rem 1.1rem;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 
-.space-skeleton.is-post + .space-skeleton.is-post {
+.list-skeleton.is-post + .list-skeleton.is-post {
   border-top: 1px solid #e5e7eb;
 }
 
-.space-skeleton.is-post .space-skeleton-lines {
+.list-skeleton.is-post .list-skeleton-lines {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.space-skeleton.is-post .space-skeleton-line {
+.list-skeleton.is-post .list-skeleton-line {
   width: 62%;
 }
 
-.space-skeleton.is-post .space-skeleton-line.is-short {
+.list-skeleton.is-post .list-skeleton-line.is-short {
   flex: none;
   width: 5.5rem;
 }
 
-@keyframes space-skeleton-pulse {
+@keyframes list-skeleton-pulse {
   0%,
   100% {
     opacity: 1;
@@ -82,20 +82,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .space-skeleton-box,
-  .space-skeleton-line {
+  .list-skeleton-box,
+  .list-skeleton-line {
     animation: none;
   }
 }
 
 @media (max-width: 600px) {
-  .space-skeleton.is-post .space-skeleton-lines {
+  .list-skeleton.is-post .list-skeleton-lines {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.25rem;
   }
 
-  .space-skeleton.is-post .space-skeleton-line.is-short {
+  .list-skeleton.is-post .list-skeleton-line.is-short {
     width: 34%;
   }
 }

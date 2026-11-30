@@ -3,7 +3,7 @@ import { blogApi } from '@/api/blog'
 import type { Post } from '@/api/blog'
 import { useResource } from '@/hooks/useResource'
 import { formatDate } from '@/utils/format'
-import SpaceSkeleton from '../Space/SpaceSkeleton'
+import ListSkeleton from '@/components/ListSkeleton'
 import './Home.css'
 
 const HOME_POST_COUNT = 3
@@ -60,7 +60,7 @@ export default function Home() {
         </div>
 
         {status === 'loading' && (
-          <SpaceSkeleton
+          <ListSkeleton
             className="home-posts home-posts-skeleton"
             rows={HOME_POST_COUNT}
             layout="post"
