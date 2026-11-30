@@ -1,13 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import {
+  STOCK_CACHE_KEY,
   buildTrackBundle,
   buildTrackPrompt,
+  clearStockCache,
   computeMetrics,
   hasCandleData,
   parseTrackReport,
+  readStockCache,
   splitWatchlist,
+  writeStockCache,
+  type CacheStorage,
   type StockSeries,
 } from './stock'
+
+/** 内存版 Storage：只实现 get/set/remove，够覆盖缓存的读写路径 */
+function memoryStorage(seed: Record<string, string> = {}): CacheStorage & { data: Map<string, string> } {
+  const data = new Map(Object.entries(seed))
+  return {
+    data,
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => { data.set(key, value) },
+    removeItem: (key) => { data.delete(key) },
+  }
+}
 
 function series(closes: number[]): StockSeries {
   return {
@@ -160,5 +176,60 @@ describe('复制给豆包的内容', () => {
 
   it('名单为空时拒绝生成', () => {
     expect(() => buildTrackPrompt(' , 、 \n')).toThrow('至少一个')
+  })
+})
+
+describe('本机缓存', () => {
+  const reportText = combined([{
+    code: '000510',
+    name: '中证A500',
+    bars: [
+      { date: '2026-11-26', close: 4100 },
+      { date: '2026-11-27', close: 4245.24 },
+    ],
+  }])
+
+  it('写入后能读回原文、名单和解析结果', () => {
+    const storage = memoryStorage()
+    expect(writeStockCache({ watchlist: '中证A500', reportText }, storage)).toBe(true)
+    const cached = readStockCache(storage)
+    expect(cached?.watchlist).toBe('中证A500')
+    expect(cached?.reportText).toBe(reportText)
+    expect(cached?.report.stocks[0].name).toBe('中证A500')
+    expect(cached?.report.stocks[0].bars).toHaveLength(2)
+    expect(Date.parse(cached?.savedAt ?? '')).toBeGreaterThan(0)
+  })
+
+  it('没写过或清空后返回 null，不是空壳对象', () => {
+    const storage = memoryStorage()
+    expect(readStockCache(storage)).toBeNull()
+    writeStockCache({ watchlist: 'x', reportText }, storage)
+    clearStockCache(storage)
+    expect(storage.data.has(STOCK_CACHE_KEY)).toBe(false)
+    expect(readStockCache(storage)).toBeNull()
+  })
+
+  it('存储里是坏 JSON 或旧格式时当作没有缓存，不抛错', () => {
+    expect(readStockCache(memoryStorage({ [STOCK_CACHE_KEY]: '{断的' }))).toBeNull()
+    expect(readStockCache(memoryStorage({ [STOCK_CACHE_KEY]: '{"watchlist":"x"}' }))).toBeNull()
+    // JSON 能解析但 reportText 本身不是合法跟踪结果：同样降级
+    expect(readStockCache(memoryStorage({
+      [STOCK_CACHE_KEY]: JSON.stringify({ watchlist: 'x', reportText: '{"stocks": 1}' }),
+    }))).toBeNull()
+  })
+
+  it('localStorage 不可用（隐私模式）时写入失败即返回 false，读取返回 null', () => {
+    expect(readStockCache(null)).toBeNull()
+    expect(writeStockCache({ watchlist: 'x', reportText }, null)).toBe(false)
+    expect(() => clearStockCache(null)).not.toThrow()
+  })
+
+  it('写入抛异常（配额满）时返回 false，不把错误抛到界面', () => {
+    const full: CacheStorage = {
+      getItem: () => null,
+      setItem: () => { throw new Error('QuotaExceededError') },
+      removeItem: () => {},
+    }
+    expect(writeStockCache({ watchlist: 'x', reportText }, full)).toBe(false)
   })
 })

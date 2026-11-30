@@ -114,6 +114,12 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 `Select` 支持 `className` / `panelClassName` / `panelMinWidth` 三个可选参数：页内要改触发器宽度和字号、要让浮层比触发器宽（否则选项文字会折行）都靠它们，公共样式不动。工具箱里 JSON 缩进、SQL 方言与大小写、UUID 版本与数量、时间戳单位共 5 处，就是靠这三个参数接上去的——那里早年写的是原生 `<select>`，外观随系统走，与旁边 36px 的 `tool-button` 是两套语言。新增工具时优先复用 `Select`，不要再写裸 `<select>`。
 
+### 股票跟踪为什么把豆包那份 JSON 存本地
+
+豆包返回的是一份「取一次、看几天」的慢数据：四条宽基 30 根 K 线大约几 KB。每次打开页面都重新找豆包要一遍不现实，所以解析成功后 `writeStockCache()` 把原文和关注名单写进 `localStorage`（键 `tools.stock.v1`），首屏 `readStockCache()` 读到就直接渲染，连解析都省一次——缓存里存的是已经 `parseTrackReport()` 过的 `report`，读的时候解析一次并捕获异常。
+
+三条刻意的规则：只有**解析通过**才写缓存（半截 JSON、报错内容留着只会让下次打开先看见错误）；「载入示例」不写缓存（合成数据下次被当成真实行情）；「清空」连缓存一起删。所有读写都包在 try/catch 里，隐私模式下 `window.localStorage` 这个 getter 本身就会抛 `SecurityError`，配额外的 `setItem` 失败（Safari 0 配额）一律静默降级成「没有缓存」，不能因为存不下就让工具页白屏。缓存只存文本，不上传，也不参与任何计算。
+
 ### 文件哈希为什么用 WASM
 
 `src/pages/Tools/hash.ts` 把「读文件」和「算哈希」拆开：`hashFile()` 按 8MB 切片读 `Blob.slice().arrayBuffer()`，逐块喂给所有已选算法，所以 20MB 和 2GB 的内存占用一样（只有这几块分片在内存里），进度也是按已读字节算的。

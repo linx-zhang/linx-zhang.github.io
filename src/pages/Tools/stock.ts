@@ -284,6 +284,95 @@ export function parseTrackReport(text: string): TrackReport {
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * 本机缓存
+ *
+ * 豆包那份 JSON 是「取一次、看几天」的慢数据（一条 30 根 K 线、几百字节到几 KB），
+ * 每次打开页面都要重新找豆包要一遍不现实。所以解析成功后把原文存进 localStorage，
+ * 下次进来先渲染缓存，粘贴新结果再覆盖。缓存只是增强：任何读写失败都静默降级成
+ * 「没有缓存」，不能让页面白屏。
+ * ------------------------------------------------------------------------- */
+
+export const STOCK_CACHE_KEY = 'tools.stock.v1'
+
+export interface StockCache {
+  /** ISO 时间，用来在页面上标注「缓存于 …」 */
+  savedAt: string
+  watchlist: string
+  reportText: string
+  /** 读的时候就解析好，避免组件里再写一次 try/catch */
+  report: TrackReport
+}
+
+/** 只用到这三个方法，测试里传个假对象即可，不必造整个 Storage */
+export interface CacheStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+function stockStorage(): CacheStorage | null {
+  try {
+    // 隐私模式或禁用站点数据时，读 window.localStorage 这个 getter 本身就会抛
+    if (typeof window === 'undefined') return null
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+export function readStockCache(storage: CacheStorage | null = stockStorage()): StockCache | null {
+  if (!storage) return null
+  let raw: string | null = null
+  try {
+    raw = storage.getItem(STOCK_CACHE_KEY)
+  } catch {
+    return null
+  }
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    const reportText = asString(parsed.reportText)
+    if (!reportText) return null
+    return {
+      savedAt: asString(parsed.savedAt),
+      watchlist: asString(parsed.watchlist),
+      reportText,
+      // 缓存可能来自旧版本格式；解析不过就当没缓存，而不是把报错抛到首屏
+      report: parseTrackReport(reportText),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function writeStockCache(
+  input: { watchlist: string; reportText: string },
+  storage: CacheStorage | null = stockStorage(),
+): boolean {
+  if (!storage) return false
+  try {
+    storage.setItem(STOCK_CACHE_KEY, JSON.stringify({
+      savedAt: new Date().toISOString(),
+      watchlist: input.watchlist,
+      reportText: input.reportText,
+    }))
+    return true
+  } catch {
+    // 配额满（Safari 隐私模式 0 配额）或其它写入失败：缓存丢了也不影响当前这一轮
+    return false
+  }
+}
+
+export function clearStockCache(storage: CacheStorage | null = stockStorage()): void {
+  if (!storage) return
+  try {
+    storage.removeItem(STOCK_CACHE_KEY)
+  } catch {
+    /* 清不掉就算了，下次写入会覆盖 */
+  }
+}
+
 function average(values: number[]): number | null {
   if (values.length === 0) return null
   return values.reduce((sum, value) => sum + value, 0) / values.length

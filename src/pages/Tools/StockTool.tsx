@@ -8,10 +8,13 @@ import {
   TRACK_FORMAT_TEXT,
   TREND_LABEL,
   buildTrackBundle,
+  clearStockCache,
   computeMetrics,
   hasCandleData,
   parseTrackReport,
+  readStockCache,
   splitWatchlist,
+  writeStockCache,
   type StockMetrics,
   type StockSeries,
   type StockStance,
@@ -398,18 +401,38 @@ const INITIAL_LATEST = INITIAL_STOCKS
   .map((stock) => stock.asOf)
   .sort((a, b) => b.localeCompare(a))[0]
 
+/** 「11-30 15:38」这种短格式，够辨认是哪一轮，又不占横向空间 */
+function fmtCacheTime(iso: string): string {
+  const time = Date.parse(iso)
+  if (!Number.isFinite(time)) return ''
+  const date = new Date(time)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export default function StockTool() {
-  const [watchText, setWatchText] = useState(SAMPLE_WATCHLIST)
-  const [reportText, setReportText] = useState(SAMPLE_TRACK_TEXT)
-  const [report, setReport] = useState<TrackReport | null>(INITIAL_REPORT)
-  const [activeCode, setActiveCode] = useState(() => INITIAL_STOCKS[0]?.code ?? '')
+  // 只在首次渲染读一次：缓存里带着已经解析好的 report，首屏直接出图，不用等用户再点一次
+  const [cached] = useState(() => readStockCache())
+  const [watchText, setWatchText] = useState(cached?.watchlist || SAMPLE_WATCHLIST)
+  const [reportText, setReportText] = useState(cached?.reportText || SAMPLE_TRACK_TEXT)
+  const [report, setReport] = useState<TrackReport | null>(cached?.report ?? INITIAL_REPORT)
+  const [activeCode, setActiveCode] = useState(() => (
+    (cached?.report ?? INITIAL_REPORT)?.stocks[0]?.code ?? ''
+  ))
   const [watchError, setWatchError] = useState('')
   const [reportError, setReportError] = useState('')
-  const [reportStatus, setReportStatus] = useState(
-    INITIAL_STOCKS.length > 0 ? `示例结果：${INITIAL_STOCKS.length} 只标的，最新交易日 ${INITIAL_LATEST}` : '',
-  )
+  const [cacheTime, setCacheTime] = useState(() => (cached ? fmtCacheTime(cached.savedAt) : ''))
+  const [reportStatus, setReportStatus] = useState(() => {
+    if (cached) {
+      const latest = cached.report.stocks.map((stock) => stock.asOf).sort((a, b) => b.localeCompare(a))[0]
+      return `已恢复本机缓存：${cached.report.stocks.length} 只标的${latest ? `，最新交易日 ${latest}` : ''}`
+    }
+    return INITIAL_STOCKS.length > 0
+      ? `示例结果：${INITIAL_STOCKS.length} 只标的，最新交易日 ${INITIAL_LATEST}`
+      : ''
+  })
   const [chartMode, setChartMode] = useState<ChartMode>('candle')
-  const [demo, setDemo] = useState(true)
+  const [demo, setDemo] = useState(!cached)
   const { copy, isCopied } = useCopy()
 
   const names = splitWatchlist(watchText)
@@ -453,6 +476,9 @@ export default function StockTool() {
           : `没有可展示的标的，豆包返回了 ${parsed.errors.length} 条 errors`,
       )
       setDemo(false)
+      // 解析通过才写缓存：半截 JSON、报错内容留着只会让下次打开先看到错误
+      const savedAt = new Date().toISOString()
+      setCacheTime(writeStockCache({ watchlist: watchText, reportText: text }) ? fmtCacheTime(savedAt) : '')
     } catch (err) {
       setReportError(err instanceof Error ? err.message : '结果解析失败。')
       setReportStatus('')
@@ -470,6 +496,8 @@ export default function StockTool() {
     setReportStatus(`示例结果：${parsed.stocks.length} 只标的`)
     setChartMode('candle')
     setDemo(true)
+    // 示例不进缓存：否则下次打开看到的是合成数据，容易当成真实行情
+    setCacheTime('')
   }
 
   const clearAll = () => {
@@ -482,6 +510,8 @@ export default function StockTool() {
     setReportStatus('')
     setChartMode('line')
     setDemo(false)
+    setCacheTime('')
+    clearStockCache()
   }
 
   return (
@@ -508,8 +538,11 @@ export default function StockTool() {
           spellCheck={false}
           value={watchText}
           onChange={(event) => {
-            setWatchText(event.target.value)
+            const value = event.target.value
+            setWatchText(value)
             setWatchError('')
+            // 名单跟着缓存一起滚：下次打开名单和结果应该对得上
+            if (report && !demo && cacheTime) writeStockCache({ watchlist: value, reportText })
           }}
           placeholder={'中证A500\n沪深300\n标普500\nxx银行'}
         />
@@ -538,10 +571,13 @@ export default function StockTool() {
             <span className="stock-step">02</span>
             <h2>豆包返回</h2>
           </div>
-          <span className="stock-meta">行情 + 结论，一份 JSON</span>
+          <span className="stock-meta">
+            {cacheTime ? `本机缓存 · ${cacheTime}` : '行情 + 结论，一份 JSON'}
+          </span>
         </div>
         <p className="stock-help">
           把豆包返回的内容整段贴进来，不用拆行情和结论。页面会重新算指标，AI 给的数字不直接用于画图；没有 OHLC 的标的自动只显示趋势图。
+          解析成功后这份 JSON 会留在本机浏览器里，下次打开直接显示上次结果，贴新的再覆盖；「清空」会连缓存一起删掉。
         </p>
         <textarea
           className="stock-editor stock-editor-ai"
