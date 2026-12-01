@@ -128,6 +128,8 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 分工是刻意的：面板只回传「某月 1 号」，翻页状态（游标年、十年窗口）都留在面板内部，父组件拿到月份后照旧 `setViewMonth` 即可；键盘方向键仍由日期层接管，切到年月层只保留 Esc 退出，避免方向键在按钮网里乱跳。
 
+同一块面板也被工具箱的**万年历**（`pages/Tools/CalendarTool.tsx`）和个人空间**月历**（`pages/Space/SpaceCalendar.tsx`）复用，两处都把原来的 `<span>` 月份标题换成按钮：点一下整块日历换成年月面板（工具条一起让位，避免出现两套上一页 / 下一页），选完月回到日期视图，选中日定在目标月 1 号。这两个页面不再引 `DateRangePicker.css`，面板头部与翻页按钮的样式由 `MonthYearPanel.css` 自带一份；标题右侧的展开图标是 `components/DatePicker/Chevron.tsx`，五处（两个选择器、面板、两个日历页）共用同一个 SVG，别再拿文字 `⌄` 顶替。
+
 ### 股票跟踪为什么把豆包那份 JSON 存本地
 
 豆包返回的是一份「取一次、看几天」的慢数据：四条宽基 30 根 K 线大约几 KB。每次打开页面都重新找豆包要一遍不现实，所以解析成功后 `writeStockCache()` 把原文和关注名单写进 `localStorage`（键 `tools.stock.v1`），首屏 `readStockCache()` 读到就直接渲染，连解析都省一次——缓存里存的是已经 `parseTrackReport()` 过的 `report`，读的时候解析一次并捕获异常。

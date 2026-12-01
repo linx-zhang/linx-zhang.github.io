@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import Chevron from '@/components/DatePicker/Chevron'
+import MonthYearPanel from '@/components/DatePicker/MonthYearPanel'
 import {
   addMonths,
   dayNumber,
@@ -8,6 +10,7 @@ import {
   parseDay,
   startOfMonth,
   today,
+  toDay,
 } from '@/utils/calendar'
 import { cellLabel, describeDetail, holidayTag } from '@/utils/lunar'
 import './Tools.css'
@@ -29,6 +32,8 @@ export default function CalendarTool() {
 
   const [selected, setSelected] = useState(initial)
   const [cursor, setCursor] = useState(() => startOfMonth(initial))
+  // 点标题进「年 / 月」面板：一屏 12 个月、再点一屏 12 年，跨几年不用按几十次 ‹
+  const [showJump, setShowJump] = useState(false)
 
   const cells = useMemo(() => monthGrid(cursor, 1), [cursor])
   const detail = useMemo(() => describeDetail(selected), [selected])
@@ -52,62 +57,87 @@ export default function CalendarTool() {
   return (
     <div className="cal-wrap">
       <div className="cal-main">
-        <header className="cal-bar">
-          <div className="cal-month">
-            <button type="button" className="cal-nav" onClick={() => setCursor(addMonths(cursor, -1))} aria-label="上个月">
-              ‹
-            </button>
-            <span className="cal-month-text">{monthTitle(cursor)}</span>
-            <button type="button" className="cal-nav" onClick={() => setCursor(addMonths(cursor, 1))} aria-label="下个月">
-              ›
-            </button>
-          </div>
-          <button type="button" className="tool-button" onClick={goToday}>
-            今天
-          </button>
-        </header>
-
-        <div className="cal-week">
-          {CAL_WEEKDAYS.map((label, index) => (
-            <span key={label} className={index >= 5 ? 'is-weekend' : undefined}>
-              {label}
-            </span>
-          ))}
-        </div>
-
-        <div className="cal-grid">
-          {cells.map((day) => {
-            const label = cellLabel(day)
-            const offTag = holidayTag(day)
-            const outside = isOutsideMonth(day, cursor)
-            const isToday = day === todayKey
-            const isSelected = day === selected
-            const classes = [
-              'cal-cell',
-              outside ? 'is-outside' : '',
-              isToday ? 'is-today' : '',
-              isSelected ? 'is-selected' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')
-            return (
-              <button
-                key={day}
-                type="button"
-                className={classes}
-                aria-current={isToday ? 'date' : undefined}
-                aria-label={`${parseDay(day).getMonth() + 1} 月 ${dayNumber(day)} 日 ${label.text}${
-                  offTag ? `，${offTag === '休' ? '放假' : '调休上班'}` : ''
-                }`}
-                onClick={() => pick(day)}
-              >
-                {offTag && <span className={`cal-cell-holiday is-${offTag === '休' ? 'off' : 'work'}`}>{offTag}</span>}
-                <span className="cal-cell-day">{dayNumber(day)}</span>
-                <span className={`cal-cell-lunar is-${label.kind ?? 'plain'}`}>{label.text}</span>
+        {showJump ? (
+          <MonthYearPanel
+            month={cursor}
+            onPickMonth={(next) => {
+              setCursor(next)
+              // 跳到目标月时把详情定格在该月 1 号，右侧不会是上个月留下的旧日期
+              setSelected(toDay(next))
+              setShowJump(false)
+            }}
+            onBack={() => setShowJump(false)}
+          />
+        ) : (
+          <>
+            <header className="cal-bar">
+              <div className="cal-month">
+                <button type="button" className="cal-nav" onClick={() => setCursor(addMonths(cursor, -1))} aria-label="上个月">
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="cal-month-title"
+                  aria-label="按年月跳转"
+                  aria-haspopup="dialog"
+                  aria-expanded={showJump}
+                  onClick={() => setShowJump(true)}
+                >
+                  {monthTitle(cursor)}
+                  <Chevron />
+                </button>
+                <button type="button" className="cal-nav" onClick={() => setCursor(addMonths(cursor, 1))} aria-label="下个月">
+                  ›
+                </button>
+              </div>
+              <button type="button" className="tool-button" onClick={goToday}>
+                今天
               </button>
-            )
-          })}
-        </div>
+            </header>
+
+            <div className="cal-week">
+              {CAL_WEEKDAYS.map((label, index) => (
+                <span key={label} className={index >= 5 ? 'is-weekend' : undefined}>
+                  {label}
+                </span>
+              ))}
+            </div>
+
+            <div className="cal-grid">
+              {cells.map((day) => {
+                const label = cellLabel(day)
+                const offTag = holidayTag(day)
+                const outside = isOutsideMonth(day, cursor)
+                const isToday = day === todayKey
+                const isSelected = day === selected
+                const classes = [
+                  'cal-cell',
+                  outside ? 'is-outside' : '',
+                  isToday ? 'is-today' : '',
+                  isSelected ? 'is-selected' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={classes}
+                    aria-current={isToday ? 'date' : undefined}
+                    aria-label={`${parseDay(day).getMonth() + 1} 月 ${dayNumber(day)} 日 ${label.text}${
+                      offTag ? `，${offTag === '休' ? '放假' : '调休上班'}` : ''
+                    }`}
+                    onClick={() => pick(day)}
+                  >
+                    {offTag && <span className={`cal-cell-holiday is-${offTag === '休' ? 'off' : 'work'}`}>{offTag}</span>}
+                    <span className="cal-cell-day">{dayNumber(day)}</span>
+                    <span className={`cal-cell-lunar is-${label.kind ?? 'plain'}`}>{label.text}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
       </div>
 
       <section className="cal-detail">

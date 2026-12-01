@@ -49,6 +49,34 @@
   text-align: center;
 }
 
+/* 月份标题兼「年 / 月」跳转入口：默认长得像标题，hover 才露出可点的边框 */
+.space-cal-month-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 7.6em;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.space-cal-month-title:hover {
+  border-color: #e5e7eb;
+  background: #f9fafb;
+}
+
+.space-cal-month-title:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(31, 41, 55, 0.35);
+}
+
 /* 周标题固定 7 列，与下面的网格共用同一套列宽 */
 .space-cal-week {
   display: grid;

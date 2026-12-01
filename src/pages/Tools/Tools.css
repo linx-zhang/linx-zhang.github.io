@@ -1120,6 +1120,34 @@ a.tool-button {
   color: #1f2937;
 }
 
+/* 月份标题即「年 / 月」跳转入口：外观仍是标题，只补 hover 与焦点环 */
+.cal-month-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 8.5rem;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.cal-month-title:hover {
+  border-color: #e5e7eb;
+  background: #f9fafb;
+}
+
+.cal-month-title:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(31, 41, 55, 0.35);
+}
+
 /* 翻月按钮：方形 32px，比文字箭头更好点 */
 .cal-nav {
   width: 32px;

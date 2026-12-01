@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Chevron from './Chevron'
 import './MonthYearPanel.css'
 
 const MONTH_LABELS = ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月']
@@ -63,23 +64,7 @@ export default function MonthYearPanel({ month, onPickMonth, onBack }: MonthYear
           onClick={() => setMode(mode === 'month' ? 'year' : 'month')}
         >
           {mode === 'month' ? `${cursorYear} 年` : `${decadeStart} – ${decadeStart + YEAR_SPAN - 1}`}
-          <svg
-            className={mode === 'year' ? 'date-title-caret is-up' : 'date-title-caret'}
-            viewBox="0 0 16 16"
-            width="12"
-            height="12"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M4 6.5 8 10.5 12 6.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Chevron className={mode === 'year' ? 'date-title-caret is-up' : 'date-title-caret'} />
         </button>
         <button
           type="button"

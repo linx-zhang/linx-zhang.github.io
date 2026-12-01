@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import type { Memo } from '@/api/memos'
 import { errorMessage } from '@/api/errors'
+import Chevron from '@/components/DatePicker/Chevron'
+import MonthYearPanel from '@/components/DatePicker/MonthYearPanel'
 import { MEMO_BODY_MAX } from '@/constants'
 import { formatDate } from '@/utils/format'
-import { addMonths, dayNumber, isOutsideMonth, monthGrid, parseDay, startOfMonth, today } from '@/utils/calendar'
+import { addMonths, dayNumber, isOutsideMonth, monthGrid, parseDay, startOfMonth, toDay, today } from '@/utils/calendar'
 import './SpaceCalendar.css'
 
 /**
@@ -62,6 +64,8 @@ export default function SpaceCalendar({
   const todayKey = today()
   const [cursor, setCursor] = useState(() => startOfMonth(initialDay ?? todayKey))
   const [selected, setSelected] = useState(() => initialDay ?? todayKey)
+  // 点标题进「年 / 月」面板：一屏 12 个月、再点一屏 12 年，翻到几年前的月份不用按几十次 ‹
+  const [showJump, setShowJump] = useState(false)
   // 「未排到期日」默认折叠：它只是提示，不该抢月历的面积
   const [showUndated, setShowUndated] = useState(false)
   // 面板里的「在这天记一条」：不弹窗，就地展开，到期日永远跟着当前选中的格子走
@@ -126,6 +130,7 @@ export default function SpaceCalendar({
   const goToday = () => {
     setSelected(todayKey)
     setCursor(startOfMonth(todayKey))
+    setShowJump(false)
     revealPanel()
   }
 
@@ -186,7 +191,9 @@ export default function SpaceCalendar({
 
   return (
     <div className="space-cal">
-      <header className="space-cal-bar">
+      {/* 进年月面板时整条工具条让位：面板自己带「‹ 2026 年 › + 返回日期」，留着会双份导航 */}
+      {!showJump && (
+        <header className="space-cal-bar">
         <div className="space-cal-month">
           <button
             type="button"
@@ -196,7 +203,17 @@ export default function SpaceCalendar({
           >
             ‹
           </button>
-          <span className="space-cal-month-text">{monthTitle(cursor)}</span>
+          <button
+            type="button"
+            className="space-cal-month-title"
+            aria-label="按年月跳转"
+            aria-haspopup="dialog"
+            aria-expanded={showJump}
+            onClick={() => setShowJump(true)}
+          >
+            {monthTitle(cursor)}
+            <Chevron />
+          </button>
           <button
             type="button"
             className="space-cal-nav"
@@ -211,7 +228,8 @@ export default function SpaceCalendar({
             今天
           </button>
         </div>
-      </header>
+        </header>
+      )}
 
       {status === 'error' ? (
         <div className="space-state space-state-error">
@@ -222,51 +240,66 @@ export default function SpaceCalendar({
         </div>
       ) : (
         <>
-          <div className="space-cal-week" aria-hidden="true">
-            {CAL_WEEKDAYS.map((label, index) => (
-              <span key={label} className={index >= 5 ? 'is-weekend' : undefined}>
-                {label}
-              </span>
-            ))}
-          </div>
+          {showJump ? (
+            <MonthYearPanel
+              month={cursor}
+              onPickMonth={(next) => {
+                setCursor(next)
+                // 跳到目标月时把选中的日子定在该月 1 号，下面那块「这天」的面板跟着走
+                setSelected(toDay(next))
+                setShowJump(false)
+              }}
+              onBack={() => setShowJump(false)}
+            />
+          ) : (
+            <>
+              <div className="space-cal-week" aria-hidden="true">
+              {CAL_WEEKDAYS.map((label, index) => (
+                <span key={label} className={index >= 5 ? 'is-weekend' : undefined}>
+                  {label}
+                </span>
+              ))}
+            </div>
 
-          <div className="space-cal-grid" role="grid" aria-label={`${monthTitle(cursor)}的到期日`}>
-            {cells.map((day) => {
-              const list = byDay.map.get(day) ?? []
-              const outside = isOutsideMonth(day, cursor)
-              const isToday = day === todayKey
-              const isSelected = day === selected
-              const hasLate = list.some((memo) => !memo.done && day < todayKey)
-              const classes = [
-                'space-cal-cell',
-                outside ? 'is-outside' : '',
-                isToday ? 'is-today' : '',
-                isSelected ? 'is-selected' : '',
-                list.length > 0 ? (hasLate ? 'has-late' : 'has-memo') : '',
-              ]
-                .filter(Boolean)
-                .join(' ')
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  role="gridcell"
-                  className={classes}
-                  aria-label={`${parseDay(day).getMonth() + 1} 月 ${dayNumber(day)} 日${list.length ? `，${list.length} 条到期` : ''}`}
-                  aria-selected={isSelected}
-                  onClick={() => pick(day)}
-                >
-                  <span className="space-cal-day">{dayNumber(day)}</span>
-                  <span className="space-cal-marks">
-                    {list.slice(0, 3).map((memo) => (
-                      <span key={memo.id} className={memo.done ? 'is-done' : undefined} />
-                    ))}
-                    {list.length > 3 && <em>+{list.length - 3}</em>}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+            <div className="space-cal-grid" role="grid" aria-label={`${monthTitle(cursor)}的到期日`}>
+              {cells.map((day) => {
+                const list = byDay.map.get(day) ?? []
+                const outside = isOutsideMonth(day, cursor)
+                const isToday = day === todayKey
+                const isSelected = day === selected
+                const hasLate = list.some((memo) => !memo.done && day < todayKey)
+                const classes = [
+                  'space-cal-cell',
+                  outside ? 'is-outside' : '',
+                  isToday ? 'is-today' : '',
+                  isSelected ? 'is-selected' : '',
+                  list.length > 0 ? (hasLate ? 'has-late' : 'has-memo') : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    role="gridcell"
+                    className={classes}
+                    aria-label={`${parseDay(day).getMonth() + 1} 月 ${dayNumber(day)} 日${list.length ? `，${list.length} 条到期` : ''}`}
+                    aria-selected={isSelected}
+                    onClick={() => pick(day)}
+                  >
+                    <span className="space-cal-day">{dayNumber(day)}</span>
+                    <span className="space-cal-marks">
+                      {list.slice(0, 3).map((memo) => (
+                        <span key={memo.id} className={memo.done ? 'is-done' : undefined} />
+                      ))}
+                      {list.length > 3 && <em>+{list.length - 3}</em>}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            </>
+          )}
 
           <section className="space-cal-day-panel" ref={panelRef} aria-live="polite">
             <div className="space-cal-day-head">
@@ -401,3 +434,4 @@ export default function SpaceCalendar({
     </div>
   )
 }
+

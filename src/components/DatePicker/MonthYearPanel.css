@@ -1,5 +1,34 @@
 /* 年 / 月跳转面板：宽度与日期网格对齐，格子比日期格更扁，一屏能看全 12 个月或 12 年 */
 
+/* 头部与翻页按钮自带一份：万年历、月历这类直接内嵌本面板的页面
+   不用再引 DateRangePicker.css（那边的同名规则与本处完全一致） */
+.date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.date-nav {
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #4b5563;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.date-nav:hover {
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
 .date-month-year {
   display: flex;
   flex-direction: column;

@@ -14,6 +14,7 @@ import {
 } from '@/utils/calendar'
 // 触发按钮与 Select 共用同一套样式，避免两处边框/圆角/高度漂移
 import '@/components/Select/Select.css'
+import Chevron from '@/components/DatePicker/Chevron'
 import MonthYearPanel from '@/components/DatePicker/MonthYearPanel'
 import './DateRangePicker.css'
 
@@ -338,23 +339,7 @@ export default function DateRangePicker({
                         onClick={() => setShowMonthPanel(true)}
                       >
                         {viewMonth.getFullYear()} 年 {viewMonth.getMonth() + 1} 月
-                        <svg
-                          className="date-title-caret"
-                          viewBox="0 0 16 16"
-                          width="12"
-                          height="12"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path
-                            d="M4 6.5 8 10.5 12 6.5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
+                        <Chevron />
                       </button>
                       <button
                         type="button"
@@ -532,5 +517,6 @@ export default function DateRangePicker({
     </>
   )
 }
+
 
 

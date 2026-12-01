@@ -113,3 +113,23 @@ describe('SpaceCalendar 新增', () => {
     expect((screen.getByLabelText(/到期的新条目/) as HTMLTextAreaElement).value).toBe('')
   })
 })
+describe('SpaceCalendar 年月跳转', () => {
+  it('点标题进年月面板，选完月份回到日期视图', () => {
+    render(<SpaceCalendar {...baseProps} initialDay="2026-11-25" onCreate={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '按年月跳转' }))
+    // 进面板后日期网格让位，标题变成「2026 年」
+    expect(screen.queryAllByRole('gridcell', { name: /月 25 日/ }).length).toBe(0)
+
+    // 点年份进年份网，选 2024 年后回到月份网，再选 3 月
+    fireEvent.click(screen.getByRole('button', { name: '查看年份' }))
+    fireEvent.click(screen.getByRole('gridcell', { name: '2024 年' }))
+    fireEvent.click(screen.getByRole('gridcell', { name: '2024 年 3 月' }))
+
+    // 回到日期视图，选中的日子定在目标月 1 号
+    expect(screen.getByRole('heading', { name: /3 月 1 日/ })).toBeTruthy()
+    expect(screen.getByRole('gridcell', { name: /3 月 1 日/ })).toBeTruthy()
+  })
+})
+
+
