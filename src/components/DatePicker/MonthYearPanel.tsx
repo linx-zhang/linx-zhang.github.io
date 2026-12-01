@@ -142,6 +142,9 @@ export default function MonthYearPanel({ month, onPickMonth, onBack }: MonthYear
           itemKey={(i) => `${i + 1}`}
           itemLabel={(i) => `${i + 1}`}
         />
+        {/* 上下边缘淡出：两片白色渐变盖在滚轮上，比 mask 稳，手机各内核表现一致 */}
+        <span className="date-wheel-fade is-top" aria-hidden="true" />
+        <span className="date-wheel-fade is-bottom" aria-hidden="true" />
         {/* 中线高亮：两层描边压在滚轮上方，跟着两列一起贯穿 */}
         <span className="date-wheel-band" aria-hidden="true" />
       </div>

@@ -88,22 +88,23 @@
 .date-wheel-body {
   --date-wheel-row: 34px;
   position: relative;
-  /* 宽度跟着两列走，中线的那两条线才不会横贯整张卡片 */
-  width: max-content;
+  /* 宽度跟着容器走、再压一个上限：手机窄屏不会溢出被裁，宽屏也不会拉得太散。
+     两列按比例分这份宽度，中线（band）因此天然和两列等宽 */
+  width: 100%;
+  max-width: 15rem;
   margin: 0 auto;
   display: flex;
   justify-content: center;
-  gap: 0.25rem;
+  gap: 0.35rem;
   /* 上下各留一点，别让中线描边贴到边缘 */
   padding: 0.15rem 0;
-  /* 上下边缘淡出放在这一层（不滚动），两列共用一条，绝不跟着内容走 */
-  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
 }
 
-/* 一行 34px，正好露出 5 行：中间选中，上下各两行做「还能滚」的暗示 */
+/* 一行 34px，正好露出 5 行：中间选中，上下各两行做「还能滚」的暗示。
+   两列按比例分宽度，窄屏也不会把某一列挤出面板 */
 .date-wheel {
-  flex: 0 0 4.6rem;
+  flex: 1 1 0;
+  min-width: 0;
   height: calc(var(--date-wheel-row) * 5);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -117,8 +118,9 @@
   height: calc(var(--date-wheel-row) * 2);
 }
 
+/* 年份数字比月份长一位，多分一点宽度 */
 .date-wheel.is-wide {
-  flex-basis: 6.2rem;
+  flex-grow: 1.45;
 }
 
 .date-wheel::-webkit-scrollbar {
@@ -159,6 +161,28 @@
   box-shadow: inset 0 0 0 1px #d1d5db;
 }
 
+/* 上下边缘淡出：两片白色渐变压在滚轮上（滚动内容从上往下穿过它）。
+   早先用 mask 挂在滚动容器/容器上，手机上会随内容漂移、甚至整列错位，
+   这里改成实打实的覆盖层——两列共用同一条，位置固定在容器的上下边 */
+.date-wheel-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--date-wheel-row) * 1.15);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.date-wheel-fade.is-top {
+  top: 0;
+  background: linear-gradient(to bottom, #fff 14%, rgba(255, 255, 255, 0));
+}
+
+.date-wheel-fade.is-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, #fff 14%, rgba(255, 255, 255, 0));
+}
+
 /* 中线高亮：贯穿两列的两条细线，压在滚轮上方，不挡点击 */
 .date-wheel-band {
   position: absolute;
@@ -169,6 +193,7 @@
   border-top: 1px solid #e5e7eb;
   border-bottom: 1px solid #e5e7eb;
   pointer-events: none;
+  z-index: 2;
 }
 
 .date-month-foot {

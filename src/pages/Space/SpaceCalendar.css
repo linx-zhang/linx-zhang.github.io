@@ -77,14 +77,7 @@
   box-shadow: 0 0 0 2px rgba(31, 41, 55, 0.35);
 }
 
-/* 年月滚轮嵌在卡片里时宽一档，和上面的月份标题对得上（同万年历） */
-.space-cal .date-wheel {
-  flex-basis: 6.4rem;
-}
-
-.space-cal .date-wheel.is-wide {
-  flex-basis: 7.6rem;
-}
+/* 年月滚轮按卡片宽度自己分列，页面不用再给固定宽度（同万年历） */
 
 /* 周标题固定 7 列，与下面的网格共用同一套列宽 */
 .space-cal-week {
