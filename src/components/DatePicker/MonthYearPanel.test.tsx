@@ -11,40 +11,52 @@ function setup(month = NOV_2026) {
   return { onPickMonth, onBack }
 }
 
-describe('MonthYearPanel', () => {
-  it('默认停在该年，点月份回传该月 1 号', () => {
+/** 滚轮里的一行：role=option，可点（点完会吸附到中线） */
+const option = (name: string) => screen.getByRole('option', { name })
+
+describe('MonthYearPanel 年月滚轮', () => {
+  it('打开时停在该年月，确认回传该月 1 号', () => {
     const { onPickMonth } = setup()
-    expect(screen.getByRole('button', { name: '查看年份' }).textContent).toBe('2026 年')
-    fireEvent.click(screen.getByRole('gridcell', { name: '2026 年 3 月' }))
+    expect(screen.getByText('2026 年 11 月')).toBeTruthy()
+    expect(option('2026').getAttribute('aria-selected')).toBe('true')
+    expect(option('11').getAttribute('aria-selected')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: '确定' }))
     expect(onPickMonth).toHaveBeenCalledTimes(1)
     expect(onPickMonth.mock.calls[0][0].getFullYear()).toBe(2026)
-    expect(onPickMonth.mock.calls[0][0].getMonth()).toBe(2)
+    expect(onPickMonth.mock.calls[0][0].getMonth()).toBe(10)
   })
 
-  it('点标题进年份网，选年份回到月份网再选月', () => {
+  it('分别滚到 2022 年 8 月后确认', () => {
     const { onPickMonth } = setup()
-    fireEvent.click(screen.getByRole('button', { name: '查看年份' }))
-    fireEvent.click(screen.getByRole('gridcell', { name: '2022 年' }))
-    // 回到月份网，标题换成 2022 年
-    expect(screen.getByRole('button', { name: '查看年份' }).textContent).toBe('2022 年')
-    fireEvent.click(screen.getByRole('gridcell', { name: '2022 年 8 月' }))
+    fireEvent.click(option('2022'))
+    fireEvent.click(option('8'))
+    // 顶上的小字实时反映滚轮结果
+    expect(screen.getByText('2022 年 8 月')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '确定' }))
     expect(onPickMonth.mock.calls[0][0].getFullYear()).toBe(2022)
     expect(onPickMonth.mock.calls[0][0].getMonth()).toBe(7)
   })
 
-  it('年份网一屏 12 年，翻一屏跨 12 年', () => {
-    setup()
-    fireEvent.click(screen.getByRole('button', { name: '查看年份' }))
-    expect(screen.getByRole('gridcell', { name: '2024 年' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '上十二年' }))
-    expect(screen.queryByRole('gridcell', { name: '2024 年' })).toBeNull()
-    expect(screen.getByRole('gridcell', { name: '2012 年' })).toBeTruthy()
+  it('年份列支持键盘上下键逐格走', () => {
+    const { onPickMonth } = setup()
+    const yearWheel = screen.getByRole('listbox', { name: '年份' })
+    fireEvent.keyDown(yearWheel, { key: 'ArrowDown' })
+    expect(screen.getByText('2027 年 11 月')).toBeTruthy()
+    fireEvent.keyDown(yearWheel, { key: 'ArrowUp' })
+    fireEvent.keyDown(yearWheel, { key: 'ArrowUp' })
+    expect(screen.getByText('2025 年 11 月')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '确定' }))
+    expect(onPickMonth.mock.calls[0][0].getFullYear()).toBe(2025)
   })
 
-  it('「返回日期」回到日期视图', () => {
-    const { onBack } = setup()
-    fireEvent.click(screen.getByRole('button', { name: '返回日期' }))
+  it('「取消」不改动，只回日期视图', () => {
+    const { onPickMonth, onBack } = setup()
+    fireEvent.click(option('2020'))
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
     expect(onBack).toHaveBeenCalledTimes(1)
+    expect(onPickMonth).not.toHaveBeenCalled()
   })
 })
-

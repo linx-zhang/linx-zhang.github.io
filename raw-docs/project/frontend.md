@@ -124,9 +124,11 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 ### 日期面板怎么跨年跳
 
-原来的日历只有「上个月 / 下个月」，想回到三年前要按三十多次。现在 `DatePicker` 与 `DateRangePicker` 共用 `src/components/DatePicker/MonthYearPanel.tsx`：点面板标题进月份网（12 格），再点标题里的年份进年份网（一屏 12 年，左右翻一屏跨 12 年），选完月份自动回到日期视图——从本月跳到三年前同月只要 3 次点击。
+原来的日历只有「上个月 / 下个月」，想回到三年前要按三十多次。现在 `DatePicker` 与 `DateRangePicker` 共用 `src/components/DatePicker/MonthYearPanel.tsx`，面板里是两列 iOS 闹钟式的滚轮：左年右月，滚到哪算哪，中间高亮那行就是待选值，点「确定」才落定、点「取消」原样退回。
 
-分工是刻意的：面板只回传「某月 1 号」，翻页状态（游标年、十年窗口）都留在面板内部，父组件拿到月份后照旧 `setViewMonth` 即可；键盘方向键仍由日期层接管，切到年月层只保留 Esc 退出，避免方向键在按钮网里乱跳。
+滚轮没有自己写惯性：容器 `overflow-y: auto` 配 `scroll-snap-type: y mandatory`，一行固定 34px（`ROW_PX`，CSS 里用 `--date-wheel-row` 同值），`onScroll` 只做 `Math.round(scrollTop / ROW_PX)` 求最近行。两个坑：滚动容器的 `padding` 会算进可视区，首尾两行留白必须用 `.date-wheel-pad` 垫块而不是 padding；`.date-wheel-body` 要 `width: max-content`，否则贯穿两列的中线会把整张卡片划一道。年份范围 1900–2100，键盘 ↑↓ 可逐格微调。
+
+分工是刻意的：面板只回传「某月 1 号」，选中的年 / 月都留在面板内部，父组件拿到月份后照旧 `setViewMonth` 即可；日期层的键盘方向键逻辑不受影响。
 
 同一块面板也被工具箱的**万年历**（`pages/Tools/CalendarTool.tsx`）和个人空间**月历**（`pages/Space/SpaceCalendar.tsx`）复用，两处都把原来的 `<span>` 月份标题换成按钮：点一下整块日历换成年月面板（工具条一起让位，避免出现两套上一页 / 下一页），选完月回到日期视图，选中日定在目标月 1 号。这两个页面不再引 `DateRangePicker.css`，面板头部与翻页按钮的样式由 `MonthYearPanel.css` 自带一份；标题右侧的展开图标是 `components/DatePicker/Chevron.tsx`，五处（两个选择器、面板、两个日历页）共用同一个 SVG，别再拿文字 `⌄` 顶替。
 
@@ -201,4 +203,5 @@ CSS 合计 172.2 KB，主包 84.0 KB、MarkdownView 35.2 KB，其余由 Blog、D
 - 样式按组件归属就近放：改哪个组件只翻一份小文件，代价是切板块时多一次 CSS 请求（已随组件懒加载抵消）。
 
 一句话总结：这套前端不是「组件多得漂亮」，而是把每个高频结构都压成了唯一实现——路由只有一张表、请求只有一个入口、列表只有两套语义、占位只有一份、权限只有一个消费口。规模再翻一倍，新增页面仍然只是「加一条路由 + 一个 api 函数 + 一个页面目录」。
+
 

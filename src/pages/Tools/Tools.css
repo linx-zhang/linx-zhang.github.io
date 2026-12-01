@@ -1148,6 +1148,15 @@ a.tool-button {
   box-shadow: 0 0 0 2px rgba(31, 41, 55, 0.35);
 }
 
+/* 年月滚轮嵌在卡片里时比浮层里宽一档，卡片才不会左右空一大片 */
+.cal-main .date-wheel {
+  flex-basis: 7.4rem;
+}
+
+.cal-main .date-wheel.is-wide {
+  flex-basis: 8.6rem;
+}
+
 /* 翻月按钮：方形 32px，比文字箭头更好点 */
 .cal-nav {
   width: 32px;
@@ -1384,3 +1393,4 @@ a.tool-button {
     font-size: 0.66rem;
   }
 }
+
