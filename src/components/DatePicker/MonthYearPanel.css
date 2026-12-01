@@ -90,13 +90,15 @@
   position: relative;
   /* 宽度跟着两列走，中线的那两条线才不会横贯整张卡片 */
   width: max-content;
-  max-width: 100%;
   margin: 0 auto;
   display: flex;
   justify-content: center;
   gap: 0.25rem;
   /* 上下各留一点，别让中线描边贴到边缘 */
   padding: 0.15rem 0;
+  /* 上下边缘淡出放在这一层（不滚动），两列共用一条，绝不跟着内容走 */
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
 }
 
 /* 一行 34px，正好露出 5 行：中间选中，上下各两行做「还能滚」的暗示 */
@@ -107,8 +109,6 @@
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
-  /* 上下边缘淡出，像 iOS 那样越往边越模糊 */
-  mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
 }
 
 /* 首尾垫块：让第一行和最后一行也能停在中间 */
@@ -168,7 +168,6 @@
   height: var(--date-wheel-row);
   border-top: 1px solid #e5e7eb;
   border-bottom: 1px solid #e5e7eb;
-  background: rgba(249, 250, 251, 0.5);
   pointer-events: none;
 }
 

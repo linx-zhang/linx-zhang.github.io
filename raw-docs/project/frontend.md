@@ -128,6 +128,8 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 滚轮没有自己写惯性：容器 `overflow-y: auto` 配 `scroll-snap-type: y mandatory`，一行固定 34px（`ROW_PX`，CSS 里用 `--date-wheel-row` 同值），`onScroll` 只做 `Math.round(scrollTop / ROW_PX)` 求最近行。两个坑：滚动容器的 `padding` 会算进可视区，首尾两行留白必须用 `.date-wheel-pad` 垫块而不是 padding；`.date-wheel-body` 要 `width: max-content`，否则贯穿两列的中线会把整张卡片划一道。年份范围 1900–2100，键盘 ↑↓ 可逐格微调。
 
+上下边缘的淡出（`mask-image`）挂在**不滚动的** `.date-wheel-body` 上，不挂在每列滚轮上：滚动容器自己带 mask 时，浏览器会按内容层合成，手机上容易出现淡出跟着内容跑、两列各自错位的观感。中线只留上下两条 1px 描边，不再垫半透明底色——那层灰底一旦和两列宽度对不上，看上去就像「阴影跑到年和月中间」，靠字重和字号区分选中值已经够了。
+
 分工是刻意的：面板只回传「某月 1 号」，选中的年 / 月都留在面板内部，父组件拿到月份后照旧 `setViewMonth` 即可；日期层的键盘方向键逻辑不受影响。
 
 同一块面板也被工具箱的**万年历**（`pages/Tools/CalendarTool.tsx`）和个人空间**月历**（`pages/Space/SpaceCalendar.tsx`）复用，两处都把原来的 `<span>` 月份标题换成按钮：点一下整块日历换成年月面板（工具条一起让位，避免出现两套上一页 / 下一页），选完月回到日期视图，选中日定在目标月 1 号。这两个页面不再引 `DateRangePicker.css`，面板头部与翻页按钮的样式由 `MonthYearPanel.css` 自带一份；标题右侧的展开图标是 `components/DatePicker/Chevron.tsx`，五处（两个选择器、面板、两个日历页）共用同一个 SVG，别再拿文字 `⌄` 顶替。
