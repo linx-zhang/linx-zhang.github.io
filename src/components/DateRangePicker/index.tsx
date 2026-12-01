@@ -338,9 +338,23 @@ export default function DateRangePicker({
                         onClick={() => setShowMonthPanel(true)}
                       >
                         {viewMonth.getFullYear()} 年 {viewMonth.getMonth() + 1} 月
-                        <span className="date-title-caret" aria-hidden="true">
-                          ⌄
-                        </span>
+                        <svg
+                          className="date-title-caret"
+                          viewBox="0 0 16 16"
+                          width="12"
+                          height="12"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M4 6.5 8 10.5 12 6.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
                       </button>
                       <button
                         type="button"
@@ -518,4 +532,5 @@ export default function DateRangePicker({
     </>
   )
 }
+
 

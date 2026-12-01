@@ -63,6 +63,23 @@ export default function MonthYearPanel({ month, onPickMonth, onBack }: MonthYear
           onClick={() => setMode(mode === 'month' ? 'year' : 'month')}
         >
           {mode === 'month' ? `${cursorYear} 年` : `${decadeStart} – ${decadeStart + YEAR_SPAN - 1}`}
+          <svg
+            className={mode === 'year' ? 'date-title-caret is-up' : 'date-title-caret'}
+            viewBox="0 0 16 16"
+            width="12"
+            height="12"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M4 6.5 8 10.5 12 6.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
         <button
           type="button"
@@ -128,3 +145,4 @@ export default function MonthYearPanel({ month, onPickMonth, onBack }: MonthYear
     </div>
   )
 }
+

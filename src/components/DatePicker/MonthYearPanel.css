@@ -26,9 +26,14 @@
 }
 
 .date-title-caret {
-  margin-left: 0.2rem;
-  font-size: 0.72rem;
+  flex: none;
+  margin-left: 0.25rem;
   color: #9ca3af;
+  vertical-align: -2px;
+}
+
+.date-title-caret.is-up {
+  transform: rotate(180deg);
 }
 
 .date-title-button:hover .date-title-caret {
@@ -83,5 +88,7 @@
   padding-top: 0.35rem;
   border-top: 1px solid #f1f3f5;
 }
+
+
 
 
