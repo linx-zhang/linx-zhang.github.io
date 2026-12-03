@@ -5,15 +5,12 @@ import type { ClipShare } from '@/api/clips'
 import { ApiError } from '@/api/client'
 import { errorMessage } from '@/api/errors'
 import { useAuth } from '@/auth/AuthProvider'
-import { usePermission } from '@/auth/usePermission'
 import { useConfirm } from '@/components/ConfirmDialog/useConfirm'
 import { useCopy } from '@/hooks/useCopy'
 import { formatTimestamp } from '@/utils/format'
 
 const BODY_MAX = 20_000
 const TITLE_MAX = 80
-/** 撤销任意一条链接所需权限码，与后端 `clip:delete:any` 一致；只在管理入口用 */
-const CLIP_DELETE_ANY = 'clip:delete:any'
 
 /** 分享链接就是当前站点上的这个路径，复制给谁都能在浏览器打开 */
 function shareUrl(code: string): string {
@@ -68,85 +65,6 @@ function LinkBar({
       >
         {revoking ? '撤销中…' : '撤销这条链接'}
       </button>
-    </div>
-  )
-}
-
-/** 从「整条链接」或「纯 code」里取出 code；不是合法形状就返回空串 */
-function parseClipCode(raw: string): string {
-  const text = raw.trim()
-  if (!text) return ''
-  // 去掉查询串与结尾斜杠后取最后一段，整条 https://.../tools/clip/<code> 也能直接粘
-  const tail = text.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop() ?? ''
-  return /^[0-9a-f]{32}$/.test(tail) ? tail : ''
-}
-
-/**
- * 管理入口：手上只有一条链接（或 code）时，直接把它撤掉。
- *
- * 剪切板按设计不提供列表——code 是唯一句柄、行不可枚举，这是防遍历的安全属性。
- * 所以「管理」只能是「按地址撤」，而不是「浏览所有人的分享」。
- */
-function RevokeByCode() {
-  const [input, setInput] = useState('')
-  const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
-  const { confirm, dialog } = useConfirm()
-
-  const submit = () => {
-    const code = parseClipCode(input)
-    if (!code) {
-      setFeedback({ text: '这不是一条共享链接：需要 32 位十六进制的 code。', error: true })
-      return
-    }
-    setFeedback(null)
-    confirm({
-      title: '撤销这条链接？',
-      description: `目标 code：${code}。删除后任何人都打不开，且无法恢复。`,
-      confirmText: '撤销',
-      tone: 'danger',
-      onConfirm: async () => {
-        try {
-          await clipApi.revoke(code)
-          setInput('')
-          setFeedback({ text: '已撤销，这个地址现在打不开了。', error: false })
-        } catch (err) {
-          if (err instanceof ApiError && err.status === 404) {
-            setInput('')
-            setFeedback({ text: '这个 code 已经不存在了，可能早就撤销或过期。', error: false })
-          } else {
-            setFeedback({ text: errorMessage(err), error: true })
-          }
-        }
-      },
-    })
-  }
-
-  return (
-    <div className="tool-block">
-      <div className="tool-block-head">
-        <h2>撤销任意一条链接</h2>
-        <p>
-          手上只有别人发来的地址时用这里，整条链接或 32 位 code 都行。剪切板不提供列表，只能按地址撤销。
-        </p>
-      </div>
-      <div className="tool-bar">
-        <input
-          className="tool-input"
-          value={input}
-          placeholder="粘贴链接或 32 位 code"
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') submit()
-          }}
-        />
-        <button type="button" className="tool-button" onClick={submit}>
-          撤销
-        </button>
-      </div>
-      {feedback && (
-        <p className={feedback.error ? 'tool-error' : 'tool-note'}>{feedback.text}</p>
-      )}
-      {dialog}
     </div>
   )
 }
@@ -310,7 +228,6 @@ function ClipView({ code }: { code: string }) {
 /** 编辑态：粘贴内容 → 生成链接；登录是为了知道这条链接属于谁 */
 function ClipComposer() {
   const { user, ready, openLogin } = useAuth()
-  const { has } = usePermission()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [creating, setCreating] = useState(false)
@@ -470,8 +387,6 @@ function ClipComposer() {
       <p className="tool-note">
         内容会原样保存，包含缩进与换行；请先确认里面没有密钥、密码这类不该外传的东西。
       </p>
-
-      {has(CLIP_DELETE_ANY) && <RevokeByCode />}
     </div>
   )
 }
