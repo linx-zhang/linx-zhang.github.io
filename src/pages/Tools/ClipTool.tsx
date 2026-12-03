@@ -5,11 +5,15 @@ import type { ClipShare } from '@/api/clips'
 import { ApiError } from '@/api/client'
 import { errorMessage } from '@/api/errors'
 import { useAuth } from '@/auth/AuthProvider'
+import { usePermission } from '@/auth/usePermission'
+import { useConfirm } from '@/components/ConfirmDialog/useConfirm'
 import { useCopy } from '@/hooks/useCopy'
 import { formatTimestamp } from '@/utils/format'
 
 const BODY_MAX = 20_000
 const TITLE_MAX = 80
+/** 撤销任意一条链接所需权限码，与后端 `clip:delete:any` 一致；只在管理入口用 */
+const CLIP_DELETE_ANY = 'c'
 
 /** 分享链接就是当前站点上的这个路径，复制给谁都能在浏览器打开 */
 function shareUrl(code: string): string {
@@ -68,13 +72,94 @@ function LinkBar({
   )
 }
 
-/** 阅读态：别人拿到链接看到的就是这一屏，只有内容和几个时间 */
+/** 从「整条链接」或「纯 code」里取出 code；不是合法形状就返回空串 */
+function parseClipCode(raw: string): string {
+  const text = raw.trim()
+  if (!text) return ''
+  // 去掉查询串与结尾斜杠后取最后一段，整条 https://.../tools/clip/<code> 也能直接粘
+  const tail = text.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop() ?? ''
+  return /^[0-9a-f]{32}$/.test(tail) ? tail : ''
+}
+
+/**
+ * 管理入口：手上只有一条链接（或 code）时，直接把它撤掉。
+ *
+ * 剪切板按设计不提供列表——code 是唯一句柄、行不可枚举，这是防遍历的安全属性。
+ * 所以「管理」只能是「按地址撤」，而不是「浏览所有人的分享」。
+ */
+function RevokeByCode() {
+  const [input, setInput] = useState('')
+  const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
+  const { confirm, dialog } = useConfirm()
+
+  const submit = () => {
+    const code = parseClipCode(input)
+    if (!code) {
+      setFeedback({ text: '这不是一条共享链接：需要 32 位十六进制的 code。', error: true })
+      return
+    }
+    setFeedback(null)
+    confirm({
+      title: '撤销这条链接？',
+      description: `目标 code：${code}。删除后任何人都打不开，且无法恢复。`,
+      confirmText: '撤销',
+      tone: 'danger',
+      onConfirm: async () => {
+        try {
+          await clipApi.revoke(code)
+          setInput('')
+          setFeedback({ text: '已撤销，这个地址现在打不开了。', error: false })
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 404) {
+            setInput('')
+            setFeedback({ text: '这个 code 已经不存在了，可能早就撤销或过期。', error: false })
+          } else {
+            setFeedback({ text: errorMessage(err), error: true })
+          }
+        }
+      },
+    })
+  }
+
+  return (
+    <div className="tool-block">
+      <div className="tool-block-head">
+        <h2>撤销任意一条链接</h2>
+        <p>
+          手上只有别人发来的地址时用这里，整条链接或 32 位 code 都行。剪切板不提供列表，只能按地址撤销。
+        </p>
+      </div>
+      <div className="tool-bar">
+        <input
+          className="tool-input"
+          value={input}
+          placeholder="粘贴链接或 32 位 code"
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') submit()
+          }}
+        />
+        <button type="button" className="tool-button" onClick={submit}>
+          撤销
+        </button>
+      </div>
+      {feedback && (
+        <p className={feedback.error ? 'tool-error' : 'tool-note'}>{feedback.text}</p>
+      )}
+      {dialog}
+    </div>
+  )
+}
+
+/** 阅读态：别人拿到链接看到的就是这一屏；本人或持管理权限的人还多一个撤销入口 */
 function ClipView({ code }: { code: string }) {
   const [clip, setClip] = useState<ClipShare | null>(null)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'revoked'>('loading')
   const [error, setError] = useState('')
   const [rateLimited, setRateLimited] = useState(false)
+  const [revoking, setRevoking] = useState(false)
   const { isCopied, copy } = useCopy()
+  const { confirm, dialog } = useConfirm()
 
   useEffect(() => {
     let cancelled = false
@@ -105,7 +190,52 @@ function ClipView({ code }: { code: string }) {
     }
   }, [code])
 
+  const revoke = () => {
+    if (!clip) return
+    confirm({
+      title: '撤销这条链接？',
+      description:
+        '内容会立刻从服务器删除，已经分享出去的地址都会变成「链接不存在」，无法恢复。',
+      confirmText: '撤销',
+      tone: 'danger',
+      onConfirm: async () => {
+        setRevoking(true)
+        setError('')
+        try {
+          await clipApi.revoke(clip.code)
+          setStatus('revoked')
+        } catch (err) {
+          // 404 说明它已经不在了（别人刚撤掉，或者刚好过期），结果一致，按成功处理
+          if (err instanceof ApiError && err.status === 404) setStatus('revoked')
+          else setError(errorMessage(err))
+        } finally {
+          setRevoking(false)
+        }
+      },
+    })
+  }
+
   if (status === 'loading') return <div className="tools-state">加载中…</div>
+
+  if (status === 'revoked') {
+    return (
+      <div className="tool">
+        <div className="tool-block">
+          <div className="tool-block-head">
+            <h2>这条链接已撤销</h2>
+            <p>
+              内容已经从服务器删除，之前拿到过地址的人再打开都会看到「链接不存在」。撤销不可恢复，需要的话只能重新生成一条。
+            </p>
+          </div>
+          <div className="tool-bar">
+            <Link to="/tools/clip" className="tool-button tool-button-primary">
+              分享新内容
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (status === 'error' || !clip) {
     return (
@@ -129,44 +259,58 @@ function ClipView({ code }: { code: string }) {
   }
 
   return (
-    <div className="tool">
-      <div className="tool-bar">
-        <span className="tool-inline">
-          创建于 {formatTimestamp(clip.created_at)} · 有效期至 {formatTimestamp(clip.expires_at)}
-        </span>
-        <Link to="/tools/clip" className="tool-button tool-bar-end">
-          分享新内容
-        </Link>
-        <CopyButton
-          label="复制全文"
-          copiedLabel="已复制"
-          copied={isCopied()}
-          onClick={() => void copy(clip.body)}
-        />
-      </div>
-
-      {clip.title && <h2 className="clip-title">{clip.title}</h2>}
-
-      <div className="tool-pane">
-        <div className="tool-pane-head">
-          <span>内容</span>
-          <span className="tool-meta">{clip.body.length} 字符</span>
+    <>
+      <div className="tool">
+        <div className="tool-bar">
+          <span className="tool-inline">
+            创建于 {formatTimestamp(clip.created_at)} · 有效期至 {formatTimestamp(clip.expires_at)}
+          </span>
+          <Link to="/tools/clip" className="tool-button tool-bar-end">
+            分享新内容
+          </Link>
+          <CopyButton
+            label="复制全文"
+            copiedLabel="已复制"
+            copied={isCopied()}
+            onClick={() => void copy(clip.body)}
+          />
+          {clip.can_revoke && (
+            <button type="button" className="tool-button" onClick={revoke} disabled={revoking}>
+              {revoking ? '撤销中…' : '撤销此链接'}
+            </button>
+          )}
         </div>
-        <div className="tool-code-scroll clip-scroll">
-          <pre className="tool-code">{clip.body}</pre>
-        </div>
-      </div>
 
-      <p className="tool-note">
-        任何拿到这个链接的人都能看到上面的内容，24 小时后自动失效。
-      </p>
-    </div>
+        {error && <p className="tool-error">{error}</p>}
+
+        {clip.title && <h2 className="clip-title">{clip.title}</h2>}
+
+        <div className="tool-pane">
+          <div className="tool-pane-head">
+            <span>内容</span>
+            <span className="tool-meta">{clip.body.length} 字符</span>
+          </div>
+          <div className="tool-code-scroll clip-scroll">
+            <pre className="tool-code">{clip.body}</pre>
+          </div>
+        </div>
+
+        <p className="tool-note">
+          任何拿到这个链接的人都能看到上面的内容，24 小时后自动失效。
+          {clip.can_revoke
+            ? '你在这条链接上有撤销权限，随时可以让它立刻失效。'
+            : ''}
+        </p>
+      </div>
+      {dialog}
+    </>
   )
 }
 
 /** 编辑态：粘贴内容 → 生成链接；登录是为了知道这条链接属于谁 */
 function ClipComposer() {
   const { user, ready, openLogin } = useAuth()
+  const { has } = usePermission()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [creating, setCreating] = useState(false)
@@ -326,6 +470,8 @@ function ClipComposer() {
       <p className="tool-note">
         内容会原样保存，包含缩进与换行；请先确认里面没有密钥、密码这类不该外传的东西。
       </p>
+
+      {has(CLIP_DELETE_ANY) && <RevokeByCode />}
     </div>
   )
 }
