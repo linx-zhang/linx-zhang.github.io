@@ -13,7 +13,7 @@ import { formatTimestamp } from '@/utils/format'
 const BODY_MAX = 20_000
 const TITLE_MAX = 80
 /** 撤销任意一条链接所需权限码，与后端 `clip:delete:any` 一致；只在管理入口用 */
-const CLIP_DELETE_ANY = 'c'
+const CLIP_DELETE_ANY = 'clip:delete:any'
 
 /** 分享链接就是当前站点上的这个路径，复制给谁都能在浏览器打开 */
 function shareUrl(code: string): string {
