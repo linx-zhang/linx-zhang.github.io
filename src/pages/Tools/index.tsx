@@ -84,7 +84,8 @@ const TOOLS: ToolMeta[] = [
     label: '时间戳转换',
     Component: TimestampTool,
     hint: '秒 / 毫秒 ↔ 本地时间',
-    detail: '数字时间戳和日期互转，自动判断单位，也能手动锁定按秒还是按毫秒。',
+    detail:
+      '数字时间戳和日期互转，自动判断单位，也能手动锁定按秒还是按毫秒；同一个时刻在 12 个常用城市各是几点，一并列出。',
     icon: untilIcon,
   },
   {

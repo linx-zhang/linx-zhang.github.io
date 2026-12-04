@@ -398,6 +398,133 @@ a.tool-button {
   border-color: #d1d5db;
 }
 
+/* 同一时刻的各地钟面：与上面的换算结果同源，但自成一块——
+   上面是「这一个值怎么写」，这里是「同一个值在别处几点」，用一条细线分开 */
+.tool-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #f1f2f4;
+}
+
+.tool-zone-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tool-zone-head h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.tool-zone-grid {
+  display: grid;
+  /* 固定列数而不是 auto-fit：12 个城市在 6 / 4 / 3 / 2 列下都能排满整行，不留半行空位 */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1100px) {
+  .tool-zone-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .tool-zone-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .tool-zone-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tool-zone-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+  padding: 0.5rem 0.6rem 0.55rem;
+  border: 1px solid #ebeef1;
+  border-radius: 8px;
+  background: #fbfbfc;
+}
+
+.tool-zone-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.tool-zone-city {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 地区标注：比城市轻、比偏移略重，只做消歧（圣保罗 / Saint Paul 同名） */
+.tool-zone-region {
+  flex: none;
+  font-size: 0.62rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: #9ca3af;
+}
+
+.tool-zone-offset {
+  flex: none;
+  font-size: 0.7rem;
+  color: #9ca3af;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-zone-clock {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.08rem;
+  line-height: 1.15;
+  color: #1f2937;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 昼夜用一个小圆点表示：白天浅、夜里深，比给整块染色安静 */
+.tool-zone-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e5e7eb;
+}
+
+.tool-zone-dot.is-night {
+  background: #1f2937;
+}
+
+.tool-zone-day {
+  margin-left: auto;
+  font-size: 0.68rem;
+  color: #9ca3af;
+}
+
 .tools-state {
   margin: 0;
   padding: 2rem 1rem;

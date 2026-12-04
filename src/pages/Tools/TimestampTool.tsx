@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useCopy } from '@/hooks/useCopy'
 import Select from '@/components/Select'
+import { zoneClocks } from './zones'
 
 /** 输入单位档位：auto 按位数猜，sec / ms 手动锁定 */
 const UNITS = [
@@ -141,6 +142,9 @@ export default function TimestampTool() {
       ]
     : []
 
+  // 同一时刻的各地钟面：跟着上面那份结果走，输入换成别的时间就一起换
+  const clocks = result ? zoneClocks(new Date(Number(result.millis))) : []
+
   return (
     <div className="tool">
       <form
@@ -209,6 +213,36 @@ export default function TimestampTool() {
             </div>
           ))}
         </dl>
+      )}
+
+      {clocks.length > 0 && (
+        <div className="tool-zone">
+          <div className="tool-zone-head">
+            <h3>同一时刻，各地几点</h3>
+            <span className="tool-meta">按经度从西到东</span>
+          </div>
+          <ul className="tool-zone-grid">
+            {clocks.map((item) => (
+              <li className="tool-zone-card" key={item.city}>
+                <div className="tool-zone-card-top">
+                  <span className="tool-zone-city">
+                    {item.city}
+                    <span className="tool-zone-region">{item.region}</span>
+                  </span>
+                  <span className="tool-zone-offset">{item.offsetText}</span>
+                </div>
+                <div className="tool-zone-clock">
+                  <span
+                    className={item.night ? 'tool-zone-dot is-night' : 'tool-zone-dot'}
+                    title={item.night ? '夜间' : '白天'}
+                  />
+                  {item.clock}
+                  <span className="tool-zone-day">{item.day}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {!result && !error && (
