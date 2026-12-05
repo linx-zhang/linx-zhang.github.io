@@ -526,39 +526,8 @@ a.tool-button {
 }
 
 /* 餐饮红线：上面一行是「你这个价能不能吃」，下面那张图是「为什么」。
-   风险只用一个深灰的深浅表达，不引入红黄绿——整站只有这一族颜色 */
-.dining-seg {
-  display: inline-flex;
-  flex: none;
-  overflow: hidden;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-}
-
-.dining-seg-item {
-  min-height: 34px;
-  padding: 0 0.8rem;
-  border: none;
-  background: #fff;
-  color: #6b7280;
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.dining-seg-item + .dining-seg-item {
-  border-left: 1px solid #e5e7eb;
-}
-
-.dining-seg-item:hover {
-  color: #1f2937;
-}
-
-.dining-seg-item.is-active {
-  background: #1f2937;
-  color: #fff;
-}
-
+   风险用一族低饱和陶土色的明度差表达（见 dining.ts 的 tierColor），不用红黄绿——
+   交通灯配色会让人以为它在判安全，而这里判的只是合不合理 */
 .dining-chips {
   display: flex;
   flex-wrap: wrap;
@@ -581,7 +550,7 @@ a.tool-button {
   }
 }
 
-/* 品类是次维度，用浅底深字就够；反白留给上面的区域切换 */
+/* 区域是主维度，实线白底 + 选中反白；品类走下拉，不占这行的注意力 */
 .dining-chip {
   min-height: 30px;
   padding: 0 0.6rem;
@@ -673,7 +642,7 @@ a.tool-button {
   color: #9ca3af;
 }
 
-/* 热力图：横轴是双人价，纵轴是品类，一格 20 元 */
+/* 热力图：横轴是价格（正餐一格 10 元、快餐一格 5 元），纵轴是区，深圳 6 行、外市 1 行 */
 .dining-chart {
   display: flex;
   flex-direction: column;
@@ -766,7 +735,7 @@ a.tool-button {
   outline-offset: -1px;
 }
 
-/* 当前价格的竖针：贯穿所有品类行，跨到哪一格一眼可见 */
+/* 当前价格的竖针：贯穿所有区行，同一个价在哪个区开始变红一眼可见 */
 .dining-needle {
   position: absolute;
   top: 1.15rem;

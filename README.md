@@ -13,7 +13,7 @@ You are a senior full-stack/frontend engineer maintaining this repository.
   - /blog/:id : PostDetail 文章详情与评论
   - /admin : 管理后台，RequirePermission 的 `anyOf={ADMIN_AREA_PERMISSIONS}`（post:update:any / post:delete:any / user:read:any / activity:read:any / invite_code:read:any / resume:manage:any 任一即可进入，分区各自再校验）；tab 条通过 ?tab=users|posts|resumes|activity|analytics 深链（默认 users），邀请码是独立分区 ?tab=invites，不占 tab 条，入口在用户页标题行
   - /space/memos : 个人空间·备忘录（列表 / 日历 ?view=calendar）；/space/consumables : 个人空间·消耗品；/space 为板块根，默认落备忘录；未登录只显示页内登录门
-  - /tools : 工具箱入口（19 张卡片）；/tools/:slug : 单个工具整页（calendar / timestamp / mbti / random / clip / hash / stock / json / naming / sql / regex / diff / jwt / url / cron / color / qr / image / finance）；/tools/clip/:code : 共享剪切板阅读页（免登录，:code 为 32 位 uuid4 hex）
+  - /tools : 工具箱入口（20 张卡片）；/tools/:slug : 单个工具整页（calendar / timestamp / mbti / random / dining / clip / hash / stock / json / naming / sql / regex / diff / jwt / url / cron / color / qr / image / finance）；/tools/clip/:code : 共享剪切板阅读页（免登录，:code 为 32 位 uuid4 hex）
   - /profile : 独立简历页（不套 RootLayout，A4 打印优化），默认简历从后端取，无默认时回退内置模板
   - /r/:code : 简历限时分享短链，同一页面渲染，code 过期 / 撤销 / 简历删除后提示失效
 - Auth: 登录/注册成功后 token 存 localStorage（blog_access_token）；AuthProvider 启动时拉 GET /auth/me 获取 user + permissions，并监听 window 的 auth:unauthorized 事件清理登录态。request() 只在 401 时清 token 并广播该事件（403 是「没有这个权限」的业务结果，不清登录态）；登录/注册这类端点传 `skipAuthReset: true`，避免「凭据错」被当成 token 失效把登录框关掉。- Permission codes（后端下发、前端只消费）: account:read:self / account:update:self、post:create|update:own|update:any|delete:own|delete:any、comment:create|delete:own|delete:any、invite_code:read:any|create:any|delete:any、user:read:any|update:any|delete:any|reset_password:any、activity:read:any|write:self、clip:delete:own|delete:any、resume:manage:any。
@@ -25,7 +25,7 @@ You are a senior full-stack/frontend engineer maintaining this repository.
 - Space consumables: src/api/consumables.ts 调 `/api/consumables`（GET 全量列表 / POST 新建并开第一轮 / PATCH / DELETE / GET cycles / POST cycles / POST finish / PATCH cycle）。口径是**周期为主**：一次「开封→用完」一行，日常只点一次「用完了」，再选「先不买」或「继续记」；下一轮预计天数取最近至多两轮实测均值。`started_on` / `ended_on` / `due_on` 是**本地日** `YYYY-MM-DD`，请求带 `today=本地日期`，服务端按它现算状态、剩余天数与进度；`quantity` / `unit` 只展示不参与计算。整张卡可点击进入详情，卡内按钮（用完了 / 补货 / 详情）不被卡片点击劫持；两个板块共用页头日期·星期·农历，分别走 `/space/memos` 与 `/space/consumables`。
 - Tools: src/pages/Tools/index.tsx 是一张注册表（`slug / label / hint / detail / icon / Component`），渲染顺序就是数组顺序；新增工具只需加一条 + 一条路由。JSON / SQL / 正则 / 文本 Diff / JWT 解析 / URL 编解码 / Cron / 颜色 / 二维码 / 图片压缩 / 复利定投 / 股票跟踪 / 时间戳 / UUID+密码 / 文件哈希 / 万年历 / MBTI+星座这些工具纯本地计算（哈希走 `hash-wasm`，8MB 分块读完再算，WASM 直到真的开始算才 `import()`；Diff 走 `diff` 的逐行比较；颜色选色卡走本地 HSV 换算；二维码走 `qrcode`，中心 logo 由 Canvas 合成；万年历走 `lunar-javascript`，农历、节气、节日与法定放假/调休都按天缓存，页头与工具页共用 src/utils/lunar.ts；股票跟踪不抓行情，只解析豆包返回的合并 JSON，指标、日 K / 趋势图和 RSI 热度条都在本地算）；共享剪切板走后端 src/api/clips.ts（POST /clips 生成 32 位 uuid4 短链、GET /clips/:code 免登录读、DELETE /clips/:code 撤销），内容存 D1 的 cache_entries（`clip:` 前缀、24h TTL），GET 有每 ip 60 次/分 + 每 code 120 次/分的独立预算（429 rate_limited）。复制反馈统一走 src/hooks/useCopy（工具按钮）与 src/utils/clipboard（Markdown 代码块、后台复制），不再各自写 navigator.clipboard。
 - 放假与调休（万年历）：`lunar-javascript` 的 `HolidayUtil` 内置国务院放假安排，数据在库里、不联网、不调 API；本站用它画格子角标（`休` / `班`）和详情卡那行「休假 · 国庆节（10 月 1 日 – 10 月 7 日，共 7 天）」。库目前覆盖 **2001–2027**，更远的年份 `getHoliday` 返回 null，页面按「没有安排」静默处理（不会报错、也不会瞎标）。国务院每年 11–12 月公布次年安排，届时 `npm update lunar-javascript` 升版本即可，不用改代码。
-- Bundle: 分包做在「重依赖」上，而不是按页面铺开。页面级只懒加载三个把 react-markdown / Prism / rehype 带进来的页面（Docs / Blog / PostDetail）；工具箱的十九个工具组件各自 `lazy()`（JsonTool / NamingTool / SqlTool / RegexTool / DiffTool / JwtTool / UrlTool / CronTool / ColorTool / QrTool / ImageTool / FinanceTool / StockTool / TimestampTool / RandomTool / ClipTool / HashTool / CalendarTool / PersonalityTool），写作面板里的 MarkdownView 也是懒加载。Home、DocsHome、Space、Admin、Tools 入口、Profile 仍在主包（`docs/assets/index-*.js`），切常用页不闪占位。
+- Bundle: 分包做在「重依赖」上，而不是按页面铺开。页面级只懒加载三个把 react-markdown / Prism / rehype 带进来的页面（Docs / Blog / PostDetail）；工具箱的二十个工具组件各自 `lazy()`（JsonTool / NamingTool / SqlTool / RegexTool / DiffTool / JwtTool / UrlTool / CronTool / ColorTool / QrTool / ImageTool / FinanceTool / DiningTool / StockTool / TimestampTool / RandomTool / ClipTool / HashTool / CalendarTool / PersonalityTool），写作面板里的 MarkdownView 也是懒加载。Home、DocsHome、Space、Admin、Tools 入口、Profile 仍在主包（`docs/assets/index-*.js`），切常用页不闪占位。
 - Styling & UX: 极简低饱和配色（#1f2937 正文、#4b5563 次要文字、#e5e7eb 边框），PC 优先响应式；组件样式就近放在同名 *.css，由组件内 import。
 - Print Rule: 所有非打印 UI 加 className="no-print"，@media print 隐藏；简历页使用 A4 版式。
 - Resume: 后台 `?tab=resumes` 管理多份 HTML 简历（标题 / 备注 / 正文），默认简历供 `/profile`，分享按 1 小时 / 24 小时 / 7 天 / 30 天签发 12 位短码（`/r/<code>`）。正文入库保留原文，渲染前统一过 `src/utils/resumeHtml.ts` 白名单（标签、类名、`href` 协议），后台编辑器预览与阅读页同一套净化。
@@ -52,7 +52,7 @@ You are a senior full-stack/frontend engineer maintaining this repository.
 - **静态文档知识库**：构建期只把 `raw-docs` 的 md 复制成 `/wiki/<slug>.md`、html 产成 `/wiki-files/<slug>.html`（放在 SPA 路由之外，避免 Pages 的 `.html` 兜底抢走 `/wiki/<slug>`），站内列表读 `index.json`；md 运行时渲染、可一键全屏阅读，html 用 iframe 直连或独立页打开
 - **GitHub 风格排版**：`github-markdown-css` + `react-markdown` + `prism-one-light`
 - **专业简历导出**：`react-to-print` 一键导出 PDF，A4 打印样式与 `no-print` 隐藏规则
-- **工具箱**：`/tools` 十九张入口卡，点进去是整页工具——JSON 格式化（树形折叠 / 文本）、命名转换（任意风格进、八种写法出，附缩写惯用写法表）、SQL 格式化和高亮、正则测试（分组 / 高亮 / 替换预览）、文本 Diff（双文件上传 / 行号对照）、JWT 解析（Header / Payload / 过期状态）、URL 编解码（query 参数表可增删排序）、Cron 解析与生成（按本机时区算接下来 5 次）、颜色转换（色卡拖动选色 + HEX / RGB / HSL + WCAG 对比度）、二维码生成（纠错等级 / 导出尺寸 / 中心 logo 方形・圆角・圆形）、图片压缩（JPG / PNG / WebP 转 WebP，可下载）、复利定投（逐年曲线与明细）、股票跟踪（名单 → 提示词 → 合并 JSON，日 K / 趋势切换与 RSI 热度条）、时间戳换算、UUID（v4/v7）+ 密码生成、共享剪切板（24 小时免登录短链）、文件哈希（MD5 / SHA-1 / SHA-256 / SHA-512，拖放即算）、万年历（农历 / 节气 / 放假调休，可跳到空间看当天待办）、MBTI 精简版 + 星座速查（12 组二选一，四维结果，四个维度按钮，点开左右对照说明与场景；生日用数字下拉，选项只显示 1–12 / 1–31，点底部星座卡也能看详情）
+- **工具箱**：`/tools` 二十张入口卡，点进去是整页工具——JSON 格式化（树形折叠 / 文本）、命名转换（任意风格进、八种写法出，附缩写惯用写法表）、SQL 格式化和高亮、正则测试（分组 / 高亮 / 替换预览）、文本 Diff（双文件上传 / 行号对照）、JWT 解析（Header / Payload / 过期状态）、URL 编解码（query 参数表可增删排序）、Cron 解析与生成（按本机时区算接下来 5 次）、颜色转换（色卡拖动选色 + HEX / RGB / HSL + WCAG 对比度）、二维码生成（纠错等级 / 导出尺寸 / 中心 logo 方形・圆角・圆形）、图片压缩（JPG / PNG / WebP 转 WebP，可下载）、复利定投（逐年曲线与明细）、餐饮红线（城市 / 区 / 品类选好填团购价，看落在哪一档，热力图按区对照、点格子取价）、股票跟踪（名单 → 提示词 → 合并 JSON，日 K / 趋势切换与 RSI 热度条）、时间戳换算、UUID（v4/v7）+ 密码生成、共享剪切板（24 小时免登录短链）、文件哈希（MD5 / SHA-1 / SHA-256 / SHA-512，拖放即算）、万年历（农历 / 节气 / 放假调休，可跳到空间看当天待办）、MBTI 精简版 + 星座速查（12 组二选一，四维结果，四个维度按钮，点开左右对照说明与场景；生日用数字下拉，选项只显示 1–12 / 1–31，点底部星座卡也能看详情）
 - **GitHub Pages 部署**：`.github/workflows/build.yml` 在 push `main` 时 lint + test + build，用 `upload-pages-artifact` / `deploy-pages` 发布 `docs/`，产物不入库；`public/404.html` 兜底 SPA 深链刷新
 
 ---
@@ -85,7 +85,7 @@ npm run preview
 # 运行 oxlint
 npm run lint
 
-# 跑单元测试（vitest，35 个文件 292 例）
+# 跑单元测试（vitest，44 个文件 387 例）
 npm run test
 ```
 
@@ -180,7 +180,7 @@ npm run test
 
 ## 🧰 工具箱
 
-`/tools` 是入口页（十九张图标卡，4 列排布，最后一行按列位置左对齐、不居中），点任意一张进入独占整页的工具；`/tools/<slug>` 与 `/tools/clip/<code>` 共用同一个 `Tools` 组件，靠 `slug` / `code` 分派。入口把万年历、时间戳、MBTI、UUID、共享剪切板、文件哈希这 6 个常用工具排在最前，股票跟踪接在第 7 位，正好和第 8 位的 JSON 格式化一起占满前两行。
+`/tools` 是入口页（二十张图标卡，4 列排布，最后一行按列位置左对齐、不居中），点任意一张进入独占整页的工具；`/tools/<slug>` 与 `/tools/clip/<code>` 共用同一个 `Tools` 组件，靠 `slug` / `code` 分派。入口把万年历、时间戳、MBTI、UUID、餐饮红线、共享剪切板、文件哈希这 7 个日常工具排在最前，股票跟踪接在第 8 位，正好占满首屏前两行。
 
 | slug | 工具 | 数据来源 |
 | --- | --- | --- |
@@ -188,6 +188,7 @@ npm run test
 | `timestamp` | 时间戳与日期互转（10 位秒 / 13 位毫秒） | 本地 |
 | `mbti` | MBTI 精简版：12 组二选一，E/I・S/N・T/F・J/P 四维结果，四个维度按钮，点开左右对照说明与场景；星座速查：生日用纯数字下拉（1–12 月 / 1–31 日），按公历查太阳星座，点底部星座卡看详情 | 本地（纯数据 + 评分函数） |
 | `random` | UUID（v4 / v7）与密码生成 | 本地（crypto） |
+| `dining` | 餐饮红线：城市 → 深圳到区、广莞京沪到市，选品类再填团购价，看落在硬红线 / 谨慎 / 正常 / 偏贵哪一档；热力图纵轴是区、横轴是价，同一个价在不同区的深浅一眼可比，点格子直接取价；正餐按双人合计、快餐按单人，两者各有自己的价格轴与快捷价 | 本地（红线写在 `dining.config.ts`；只有宝安、南山的正餐是实测口径，其余标「推算」） |
 | `clip` | 共享剪切板：贴日志生成免登录短链 | 后端 `/clips` + D1 cache |
 | `hash` | 文件哈希：拖放 / 点选文件，MD5・SHA-1・SHA-256・SHA-512 多选；粘贴一段哈希核对时，所有命中的文件一起标绿，命中行单独加粗 | 本地（`hash-wasm`，8MB 分块，WASM 按需 `import()`） |
 | `stock` | 股票跟踪：多名称 → 复制提示词 → 粘回合并 JSON；本地算 MA / RSI / 波动 / 回撤，日 K 与趋势图切换，RSI 冷热条只做提示，不给买卖指令；解析结果与名单存本机缓存，重开页面直接显示上次那轮 | 本地（豆包返回的 OHLC + 结论，不抓行情；`localStorage` 只存文本，不上传） |
@@ -337,6 +338,7 @@ linx-zhang.github.io/
 - 页面与组件样式就近维护在各自的 `*.css`，通过组件内 `import './xxx.css'` 引入
 - 不引入第三方 UI 库；下拉、日期范围、弹窗、确认框均使用 `src/components/` 下的自研组件
 - 打印：所有不应出现在 PDF 中的 UI 统一加 `className="no-print"`，`Profile.css` 中使用 `@page { size: A4; margin: 15mm 16mm; }`；`.print-only` 元素仅在打印时显示；简历正文排版与后台预览共用 `styles/resume.css`
+- 界面主体保持黑白灰，**但统计类可视化图表不在此限**：热力图、分布色阶、趋势线这种「颜色本身在编码信息」的图，允许引入彩色，否则纯灰阶在白底上分不出层次、看着像一块白板。约束只有三条：同一张图用同一色相、只改明度，档位不超过 4–5 个；饱和度克制（HSL 饱和度 ≲ 40%）；不用红黄绿交通灯语义——颜色是为了把档位分开，不是为了热闹。参考 `pages/Tools/dining.ts` 的 `tierColor`
 
 ### 维护清单（上下文重置后先读这一段）
 
@@ -367,19 +369,20 @@ LLM 的上下文会被压缩/丢弃，写进对话的结论等于没写。下面
 
 11. 侧栏宽度与正文居中留白共用 `--wiki-gutter`（定义在 `.wiki-layout`，展开 280px、收起 0），改宽度只改这一处，别两头写死；收起态另由 `.is-collapsed .wiki-main` 让出左侧 48px，给浮动展开按钮腾位置。
 12. 纯代码文档被缩窄的根因是「纵向 flex + `margin: auto` → shrink-to-fit」，`.doc-markdown` 必须同时有 `width: 100%` 和 `max-width: 760px`。
+13. **图表配色别硬套全站灰阶**：热力图、色阶这种「颜色在编码信息」的图，用一族同色相、只差明度的彩色（4–5 档，饱和度 ≲ 40%）。纯灰阶在白底上分不出层次，看着像坏了一张图；但也不要上红黄绿，那是在暗示「红=危险」，而这站上的图多数只是在分档。
 
 **数据接口**
 
-13. 分页列表统一返回 `{items, has_next}`：服务端取 `limit + 1` 条、丢掉多余那条、给 `has_next`（后端 `split_page()`）。前端**只发 `limit`**，不再自己请求 `limit+1` 再切片；`src/hooks/usePagedList.ts`、`useInfiniteList.ts` 与 `blogApi.listPosts` 都按这个形状。
-14. 「下一页」按钮只看 `has_next`，不要用 `total` 算：`total` 与当前页来自两条独立语句，并发写入时可能差一条（users / invite-codes 仍返回 `total`，但只用于「共 N 条 / 第 x 页」文案）。
-15. 改列表响应形状属于**前后端同批上线**的改动：先后端 deploy、再站点 push；中间几十秒线上列表会因形状不匹配报错，别只改一边就 push。
-16. 参数名只有 `limit` / `offset`；`page` / `page_size` 现在会被后端**直接 422**（`reject_legacy_paging()`），不再静默返回第一页。前端 `admin.ts` 也不再给 `limit` 兜 20，默认值只有后端一处真源。
+14. 分页列表统一返回 `{items, has_next}`：服务端取 `limit + 1` 条、丢掉多余那条、给 `has_next`（后端 `split_page()`）。前端**只发 `limit`**，不再自己请求 `limit+1` 再切片；`src/hooks/usePagedList.ts`、`useInfiniteList.ts` 与 `blogApi.listPosts` 都按这个形状。
+15. 「下一页」按钮只看 `has_next`，不要用 `total` 算：`total` 与当前页来自两条独立语句，并发写入时可能差一条（users / invite-codes 仍返回 `total`，但只用于「共 N 条 / 第 x 页」文案）。
+16. 改列表响应形状属于**前后端同批上线**的改动：先后端 deploy、再站点 push；中间几十秒线上列表会因形状不匹配报错，别只改一边就 push。
+17. 参数名只有 `limit` / `offset`；`page` / `page_size` 现在会被后端**直接 422**（`reject_legacy_paging()`），不再静默返回第一页。前端 `admin.ts` 也不再给 `limit` 兜 20，默认值只有后端一处真源。
 
 **工具箱**
 
-17. 新增工具只改两处：`src/pages/Tools/` 下的组件 + `Tools/index.tsx` 注册表；`/tools/:slug` 路由已经覆盖，别再写 if-链。
-18. 复制一律用 `useCopy()`（要按钮文案反馈）或 `utils/clipboard.copyText()`（只要写入结果），同屏有多个复制按钮时给每个按钮不同的 `key`，否则会一起变「已复制」。
-19. 共享剪切板这类免登录链接，凭据只能是随机码本身：不要往 URL 里塞 token，也不要加列表接口。
+18. 新增工具只改两处：`src/pages/Tools/` 下的组件 + `Tools/index.tsx` 注册表；`/tools/:slug` 路由已经覆盖，别再写 if-链。
+19. 复制一律用 `useCopy()`（要按钮文案反馈）或 `utils/clipboard.copyText()`（只要写入结果），同屏有多个复制按钮时给每个按钮不同的 `key`，否则会一起变「已复制」。
+20. 共享剪切板这类免登录链接，凭据只能是随机码本身：不要往 URL 里塞 token，也不要加列表接口。
 
 ---
 
