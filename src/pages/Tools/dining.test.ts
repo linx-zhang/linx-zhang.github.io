@@ -9,7 +9,7 @@ import {
   cityById,
   judge,
   needlePercent,
-  tierAlpha,
+  tierColor,
   tierOf,
   unitText,
 } from './dining'
@@ -170,12 +170,25 @@ describe('needlePercent', () => {
   })
 })
 
-describe('tierAlpha', () => {
+describe('tierColor', () => {
+  // 相对亮度（WCAG 公式），只用来比较四个色谁更深
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const ch = parseInt(hex.slice(i, i + 2), 16) / 255
+      return ch <= 0.03928 ? ch / 12.92 : ((ch + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+
   it('深浅单调：风险越高越深', () => {
-    expect(tierAlpha('hard')).toBeGreaterThan(tierAlpha('caution'))
-    expect(tierAlpha('caution')).toBeGreaterThan(tierAlpha('normal'))
-    expect(tierAlpha('normal')).toBeGreaterThan(tierAlpha('pricey'))
-    expect(tierAlpha('hard')).toBeLessThanOrEqual(1)
+    expect(luminance(tierColor('hard'))).toBeLessThan(luminance(tierColor('caution')))
+    expect(luminance(tierColor('caution'))).toBeLessThan(luminance(tierColor('normal')))
+    expect(luminance(tierColor('normal'))).toBeLessThan(luminance(tierColor('pricey')))
+  })
+
+  it('最深一档和白底拉得开，浅色页面上看得见', () => {
+    expect(luminance(tierColor('hard'))).toBeLessThan(0.25)
+    expect(luminance(tierColor('pricey'))).toBeGreaterThan(0.8)
   })
 })
 

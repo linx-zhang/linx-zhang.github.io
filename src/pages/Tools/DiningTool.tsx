@@ -10,7 +10,7 @@ import {
   categoryById,
   judge,
   needlePercent,
-  tierAlpha,
+  tierColor,
   unitText,
 } from './dining'
 
@@ -21,13 +21,14 @@ const TIER_NAME: Record<Tier, string> = {
   pricey: '偏贵区',
 }
 
-const fill = (tier: Tier) => `rgba(31, 41, 55, ${tierAlpha(tier)})`
+const fill = (tier: Tier) => tierColor(tier)
 
 const CITY_OPTIONS = CITIES.map((city) => ({ value: city.id, label: city.name }))
 const CAT_OPTIONS = CATEGORIES.map((cat) => ({ value: cat.id, label: cat.name }))
 
-const STORE_KEY = 'tool:dining'
-const DEFAULTS = { cityId: 'shenzhen', areaId: 'sz-nanshan', catId: 'meal' as CategoryId }
+// 键名带版本：默认区域从南山改成宝安这类调整要能落到老访客身上，旧键直接作废
+const STORE_KEY = 'tool:dining:v2'
+const DEFAULTS = { cityId: 'shenzhen', areaId: 'sz-baoan', catId: 'meal' as CategoryId }
 
 interface Prefs {
   cityId: string

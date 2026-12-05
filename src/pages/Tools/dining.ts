@@ -140,16 +140,20 @@ export function needlePercent(price: number, cat: CategoryDef): number {
   return Math.min(1, Math.max(0, raw))
 }
 
-/** 热力格深浅：风险越高越深，同一族深灰加透明度，不引入第二套颜色 */
-export function tierAlpha(tier: Tier): number {
+/**
+ * 热力格填充色：风险越高越深。
+ * 纯灰阶在浅色页面里几乎看不出层次，所以换成同一族的低饱和陶土色（同一色相、只改明度），
+ * 既跳得出背景，也不会像红黄绿那样抢眼。
+ */
+export function tierColor(tier: Tier): string {
   switch (tier) {
     case 'hard':
-      return 0.72
+      return '#87554a'
     case 'caution':
-      return 0.38
+      return '#b18d80'
     case 'normal':
-      return 0.15
+      return '#ded0c9'
     default:
-      return 0.06
+      return '#f0e7e2'
   }
 }
