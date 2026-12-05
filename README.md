@@ -338,7 +338,7 @@ linx-zhang.github.io/
 - 页面与组件样式就近维护在各自的 `*.css`，通过组件内 `import './xxx.css'` 引入
 - 不引入第三方 UI 库；下拉、日期范围、弹窗、确认框均使用 `src/components/` 下的自研组件
 - 打印：所有不应出现在 PDF 中的 UI 统一加 `className="no-print"`，`Profile.css` 中使用 `@page { size: A4; margin: 15mm 16mm; }`；`.print-only` 元素仅在打印时显示；简历正文排版与后台预览共用 `styles/resume.css`
-- 界面主体保持黑白灰，**但统计类可视化图表不在此限**：热力图、分布色阶、趋势线这种「颜色本身在编码信息」的图，允许引入彩色，否则纯灰阶在白底上分不出层次、看着像一块白板。约束只有三条：同一张图用同一色相、只改明度，档位不超过 4–5 个；饱和度克制（HSL 饱和度 ≲ 40%）；不用红黄绿交通灯语义——颜色是为了把档位分开，不是为了热闹。参考 `pages/Tools/dining.ts` 的 `tierColor`
+- 视觉基线与配色规则、图表选型判据见 **`AGENTS.md` 第 8、9 节**（无彩色单色阶梯 + 两个语义色通道 + 数据可视化专用的单色相色阶）。改任何样式前先读那两节，别凭"黑白灰"三个字自由发挥
 
 ### 维护清单（上下文重置后先读这一段）
 
@@ -370,19 +370,20 @@ LLM 的上下文会被压缩/丢弃，写进对话的结论等于没写。下面
 11. 侧栏宽度与正文居中留白共用 `--wiki-gutter`（定义在 `.wiki-layout`，展开 280px、收起 0），改宽度只改这一处，别两头写死；收起态另由 `.is-collapsed .wiki-main` 让出左侧 48px，给浮动展开按钮腾位置。
 12. 纯代码文档被缩窄的根因是「纵向 flex + `margin: auto` → shrink-to-fit」，`.doc-markdown` 必须同时有 `width: 100%` 和 `max-width: 760px`。
 13. **图表配色别硬套全站灰阶**：热力图、色阶这种「颜色在编码信息」的图，用一族同色相、只差明度的彩色（4–5 档，饱和度 ≲ 40%）。纯灰阶在白底上分不出层次，看着像坏了一张图；但也不要上红黄绿，那是在暗示「红=危险」，而这站上的图多数只是在分档。
+14. **图形尺寸写死，只让间距伸缩**：柱宽、格边长、线宽一律固定 px 或 `max-width`，不要写成「容器宽度 / 类目数」。后台"每日浏览"就是反例——7 天柱图在 880px 的内容区里每根被拉到 100px 宽，像七块砖；现在换成 1.5px 竖线的针图（`TrendStems`），手机和桌面同一套尺寸。
 
 **数据接口**
 
-14. 分页列表统一返回 `{items, has_next}`：服务端取 `limit + 1` 条、丢掉多余那条、给 `has_next`（后端 `split_page()`）。前端**只发 `limit`**，不再自己请求 `limit+1` 再切片；`src/hooks/usePagedList.ts`、`useInfiniteList.ts` 与 `blogApi.listPosts` 都按这个形状。
-15. 「下一页」按钮只看 `has_next`，不要用 `total` 算：`total` 与当前页来自两条独立语句，并发写入时可能差一条（users / invite-codes 仍返回 `total`，但只用于「共 N 条 / 第 x 页」文案）。
-16. 改列表响应形状属于**前后端同批上线**的改动：先后端 deploy、再站点 push；中间几十秒线上列表会因形状不匹配报错，别只改一边就 push。
-17. 参数名只有 `limit` / `offset`；`page` / `page_size` 现在会被后端**直接 422**（`reject_legacy_paging()`），不再静默返回第一页。前端 `admin.ts` 也不再给 `limit` 兜 20，默认值只有后端一处真源。
+15. 分页列表统一返回 `{items, has_next}`：服务端取 `limit + 1` 条、丢掉多余那条、给 `has_next`（后端 `split_page()`）。前端**只发 `limit`**，不再自己请求 `limit+1` 再切片；`src/hooks/usePagedList.ts`、`useInfiniteList.ts` 与 `blogApi.listPosts` 都按这个形状。
+16. 「下一页」按钮只看 `has_next`，不要用 `total` 算：`total` 与当前页来自两条独立语句，并发写入时可能差一条（users / invite-codes 仍返回 `total`，但只用于「共 N 条 / 第 x 页」文案）。
+17. 改列表响应形状属于**前后端同批上线**的改动：先后端 deploy、再站点 push；中间几十秒线上列表会因形状不匹配报错，别只改一边就 push。
+18. 参数名只有 `limit` / `offset`；`page` / `page_size` 现在会被后端**直接 422**（`reject_legacy_paging()`），不再静默返回第一页。前端 `admin.ts` 也不再给 `limit` 兜 20，默认值只有后端一处真源。
 
 **工具箱**
 
-18. 新增工具只改两处：`src/pages/Tools/` 下的组件 + `Tools/index.tsx` 注册表；`/tools/:slug` 路由已经覆盖，别再写 if-链。
-19. 复制一律用 `useCopy()`（要按钮文案反馈）或 `utils/clipboard.copyText()`（只要写入结果），同屏有多个复制按钮时给每个按钮不同的 `key`，否则会一起变「已复制」。
-20. 共享剪切板这类免登录链接，凭据只能是随机码本身：不要往 URL 里塞 token，也不要加列表接口。
+19. 新增工具只改两处：`src/pages/Tools/` 下的组件 + `Tools/index.tsx` 注册表；`/tools/:slug` 路由已经覆盖，别再写 if-链。
+20. 复制一律用 `useCopy()`（要按钮文案反馈）或 `utils/clipboard.copyText()`（只要写入结果），同屏有多个复制按钮时给每个按钮不同的 `key`，否则会一起变「已复制」。
+21. 共享剪切板这类免登录链接，凭据只能是随机码本身：不要往 URL 里塞 token，也不要加列表接口。
 
 ---
 

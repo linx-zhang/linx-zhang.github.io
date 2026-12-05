@@ -44,23 +44,41 @@ function actorPlace(actor: AnalyticsActor): string {
   return pieces.length > 0 ? pieces.join(' · ') : '未知'
 }
 
-/** 每日浏览量柱图：只用 div 高度，不引图表库。 */
-function TrendBars({ summary }: { summary: AnalyticsSummary }) {
+/**
+ * 每日浏览量针图（lollipop）：一根固定 1.5px 的竖线，顶端一个圆点，数字贴在点的上方。
+ *
+ * 原来用柱状图，问题是柱子宽度跟着容器走：后台内容区约 880px，
+ * 7 天时每根柱被拉到 100px 以上、高只有 168px，看起来是七块砖；
+ * 手机 390px 反而正常。竖线宽度与容器无关，7 天和 30 天共用一套尺寸，
+ * 屏幕变宽只加大列宽（7 天）或进入横向滚动（30 天），图形本身不变形。
+ *
+ * dense 是给 30 天用的窄列：列宽从 96px 收到 26px，一屏能看 13 天左右。
+ */
+function TrendStems({ summary }: { summary: AnalyticsSummary }) {
   const max = Math.max(1, ...summary.series.map((day) => day.page_views))
+  const dense = summary.series.length > 12
   return (
     <div className="analytics-chart" role="img" aria-label="每日页面浏览量">
-      {summary.series.map((day) => {
-        const height = day.page_views === 0 ? 0 : Math.max(6, Math.round((day.page_views / max) * 100))
-        return (
-          <div key={day.date} className="analytics-bar-slot">
-            <span className="analytics-bar-value" title={`${day.page_views} 次浏览`}>
-              {day.page_views}
-            </span>
-            <div className="analytics-bar" style={{ height: `${height}%` }} />
-            <span className="analytics-bar-date">{day.date.slice(5)}</span>
-          </div>
-        )
-      })}
+      <div className={dense ? 'analytics-chart-inner dense' : 'analytics-chart-inner'}>
+        {summary.series.map((day) => {
+          const share = day.page_views / max
+          return (
+            <div key={day.date} className="analytics-stem-slot">
+              <div className="analytics-stem-track">
+                <div
+                  className={share === 0 ? 'analytics-stem zero' : 'analytics-stem'}
+                  style={{ height: `${Math.max(2, Math.round(share * 100))}%` }}
+                  title={`${day.date} · ${day.page_views} 次浏览`}
+                >
+                  <span className="analytics-stem-value">{day.page_views}</span>
+                  <span className="analytics-stem-dot" />
+                </div>
+              </div>
+              <span className="analytics-stem-date">{day.date.slice(5)}</span>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -148,7 +166,7 @@ export default function AnalyticsTab() {
             </span>
           </div>
           {summary.series.length > 0 ? (
-            <TrendBars summary={summary} />
+            <TrendStems summary={summary} />
           ) : (
             <div className="user-empty">这段时间还没有任何访问记录。</div>
           )}

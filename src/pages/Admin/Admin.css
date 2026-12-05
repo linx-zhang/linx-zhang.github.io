@@ -1030,40 +1030,99 @@
   line-height: 1.2;
 }
 
-/* 柱图只靠高度表达数值，不引图表库 */
+/* 每日浏览针图：竖直细线 + 顶点，线宽固定，容器变宽只改列宽 / 滚动 */
 .analytics-chart {
   display: flex;
-  align-items: flex-end;
-  gap: 0.4rem;
   height: 168px;
-  padding: 0.75rem 0.9rem 0.5rem;
+  padding: 1.7rem 0.9rem 0.5rem;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   background: #fff;
   overflow-x: auto;
 }
-.analytics-bar-slot {
+/* 7 天：铺满可用宽度但每列不超过 72px（宽屏余量留在两侧，不把针拉散）；
+   30 天：内层撑到内容宽度，超出交给容器横向滚动 */
+.analytics-chart-inner {
+  position: relative;
   display: flex;
-  flex: 1 0 28px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+}
+.analytics-chart-inner.dense {
+  width: max-content;
+}
+/* 贯穿整图的基线（1rem = 日期行高 0.7rem + 列间距 0.3rem），让 7 根针连成一张图而不是七个格子 */
+.analytics-chart-inner::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 1rem;
+  left: 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.analytics-stem-slot {
+  display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  max-width: 72px;
+  min-width: 0;
   height: 100%;
-  min-width: 28px;
 }
-.analytics-bar-value {
-  color: #6b7280;
-  font-size: 0.7rem;
+.analytics-chart-inner.dense .analytics-stem-slot {
+  flex: 0 0 26px;
+  max-width: none;
 }
-.analytics-bar {
+.analytics-stem-track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
   width: 100%;
-  margin-top: auto;
-  border-radius: 4px 4px 0 0;
+  background-image: repeating-linear-gradient(to top, #f3f4f6 0 1px, transparent 1px 25%);
+}
+.analytics-stem {
+  position: relative;
+  width: 1.5px;
+  border-radius: 1px;
   background: #1f2937;
 }
-.analytics-bar-date {
+/* 0 次也要留在基线上，和「这天没数据」区分开 */
+.analytics-stem.zero {
+  background: #d1d5db;
+}
+.analytics-stem-value {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  color: #6b7280;
+  font-size: 0.7rem;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.analytics-stem-dot {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1f2937;
+  transform: translateX(-50%);
+}
+.analytics-stem.zero .analytics-stem-dot {
+  background: #d1d5db;
+}
+.analytics-stem-date {
   color: #9ca3af;
   font-size: 0.7rem;
+  line-height: 1;
   white-space: nowrap;
 }
 
