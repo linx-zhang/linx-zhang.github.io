@@ -22,6 +22,7 @@ const ClipTool = lazy(() => import('./ClipTool'))
 const HashTool = lazy(() => import('./HashTool'))
 const CalendarTool = lazy(() => import('./CalendarTool'))
 const PersonalityTool = lazy(() => import('./PersonalityTool'))
+const DiningTool = lazy(() => import('./DiningTool'))
 
 interface ToolMeta {
   slug: string
@@ -327,6 +328,21 @@ const TOOLS: ToolMeta[] = [
         <path d="M4.8 17.4l4.1-4.3 3.1 2.5 5.4-6.4" />
         <path d="M14.5 6.4h5v5" />
         <path d="M5 20h14" />
+      </ToolIcon>
+    ),
+  },
+  {
+    slug: 'dining',
+    label: '餐饮红线',
+    Component: DiningTool,
+    hint: '团购价 · 深 6 区 + 广莞京沪',
+    detail:
+      '按房租、人工、食材成本倒推三条红线，看这个团购价该不该下手；热力图按区分行，同一个价在不同区的深浅一眼可比，点格子直接取价。正餐看双人合计，快餐看单人。',
+    icon: (
+      <ToolIcon>
+        <path d="M6.6 11h10.8a5.4 5.4 0 0 0-10.8 0z" />
+        <path d="M9.4 8.6c0-1 .9-1.1.9-2.2M11.9 8.4c0-1 .9-1.1.9-2.2M14.4 8.6c0-1 .9-1.1.9-2.2" />
+        <path d="M5 19.4h14" />
       </ToolIcon>
     ),
   },

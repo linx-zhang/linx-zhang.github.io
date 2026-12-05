@@ -11,7 +11,8 @@ describe('工具箱入口', () => {
       </MemoryRouter>,
     )
     const tiles = [...container.querySelectorAll('a.tool-tile')]
-    expect(tiles).toHaveLength(19)
+    // 工具总数（新增工具时同步这个数），防止配置写错导致某个入口整块不渲染
+    expect(tiles).toHaveLength(20)
     // 入口是 4 列；前 8 个正好是桌面首屏的前两行
     expect(tiles.slice(0, 8).map((tile) => tile.textContent)).toContain('股票跟踪日K / 趋势 · RSI 热度')
     expect(tiles[6].textContent).toContain('股票跟踪')

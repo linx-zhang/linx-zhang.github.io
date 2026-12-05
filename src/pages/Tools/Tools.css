@@ -525,6 +525,367 @@ a.tool-button {
   color: #9ca3af;
 }
 
+/* 餐饮红线：上面一行是「你这个价能不能吃」，下面那张图是「为什么」。
+   风险只用一个深灰的深浅表达，不引入红黄绿——整站只有这一族颜色 */
+.dining-seg {
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.dining-seg-item {
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border: none;
+  background: #fff;
+  color: #6b7280;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.dining-seg-item + .dining-seg-item {
+  border-left: 1px solid #e5e7eb;
+}
+
+.dining-seg-item:hover {
+  color: #1f2937;
+}
+
+.dining-seg-item.is-active {
+  background: #1f2937;
+  color: #fff;
+}
+
+.dining-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* 价格输入不需要吃掉整行剩余宽度，收窄到刚好看得清三位数 */
+.dining-input {
+  flex: 0 1 7rem;
+}
+
+/* 窄屏「双人合计 + 输入框」整组换行，宽度也收紧，别撑满一行 */
+.dining-field {
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .dining-field .dining-input {
+    flex: 0 1 5.5rem;
+  }
+}
+
+/* 品类是次维度，用浅底深字就够；反白留给上面的区域切换 */
+.dining-chip {
+  min-height: 30px;
+  padding: 0 0.6rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #6b7280;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.dining-chip:hover {
+  border-color: #d1d5db;
+  color: #1f2937;
+}
+
+.dining-chip.is-active {
+  border-color: #1f2937;
+  background: #f9fafb;
+  color: #1f2937;
+}
+
+/* 结论卡：左边一条 3px 的色条就是档位，深浅和下面的热力格同一套 */
+.dining-verdict {
+  padding: 0.65rem 0.9rem 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-left-width: 3px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dining-verdict.is-hard {
+  border-left-color: #4b5563;
+}
+
+.dining-verdict.is-caution {
+  border-left-color: #9ca3af;
+}
+
+.dining-verdict.is-normal {
+  border-left-color: #cbd1d8;
+}
+
+.dining-verdict.is-pricey {
+  border-left-color: #e5e7eb;
+}
+
+.dining-verdict-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.dining-verdict-main strong {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.dining-verdict-risk {
+  font-size: 0.8rem;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 「估」：推算出来的数值单独标一下，别和实测口径混为一谈 */
+.dining-verdict-risk em {
+  margin-left: 0.2rem;
+  padding: 0 0.18rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 3px;
+  font-size: 0.62rem;
+  font-style: normal;
+  color: #9ca3af;
+}
+
+.dining-verdict-reason {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: #4b5563;
+}
+
+.dining-verdict-meta {
+  margin: 0.3rem 0 0;
+  font-size: 0.74rem;
+  color: #9ca3af;
+}
+
+/* 热力图：横轴是双人价，纵轴是品类，一格 20 元 */
+.dining-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #f1f2f4;
+}
+
+.dining-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.dining-chart-head h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.dining-plot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dining-axis,
+.dining-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+}
+
+.dining-axis-ticks {
+  position: relative;
+  height: 1.05rem;
+}
+
+/* 刻度只标两端的价和三条红线，中间那些整数格子对这个工具没有信息量 */
+.dining-mark {
+  position: absolute;
+  top: 0;
+  font-size: 0.63rem;
+  color: #b6bcc4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dining-mark.is-hard {
+  color: #6b7280;
+}
+
+.dining-mark.is-caution {
+  color: #9ca3af;
+}
+
+.dining-row-label {
+  align-self: center;
+  padding-right: 0.4rem;
+  font-size: 0.76rem;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.dining-row-label.is-active {
+  color: #1f2937;
+  font-weight: 500;
+}
+
+.dining-cells {
+  display: grid;
+  gap: 1px;
+}
+
+/* 一格 10 元；高度 30px 让色块接近方形，条状色带看起来像表格而不像热力图。
+   inset 描边是为了浅色格（偏贵区接近白）也能看出格子在哪，不然右侧像一块白板 */
+.dining-cell {
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(31, 41, 55, 0.05);
+  cursor: pointer;
+}
+
+.dining-cell:hover {
+  outline: 1px solid #9ca3af;
+  outline-offset: -1px;
+}
+
+/* 当前价格的竖针：贯穿所有品类行，跨到哪一格一眼可见 */
+.dining-needle {
+  position: absolute;
+  top: 1.15rem;
+  bottom: 0;
+  width: 1px;
+  background: #1f2937;
+  pointer-events: none;
+  left: calc(3.4rem + (100% - 3.4rem) * var(--p));
+}
+
+/* 手机上 20 格横排本来就窄，标签列从 3.4rem 收到 2.7rem 把宽度还给格子 */
+@media (max-width: 480px) {
+  .dining-axis,
+  .dining-row {
+    grid-template-columns: 2.7rem minmax(0, 1fr);
+  }
+
+  .dining-row-label {
+    padding-right: 0.3rem;
+    font-size: 0.72rem;
+  }
+
+  .dining-needle {
+    left: calc(2.7rem + (100% - 2.7rem) * var(--p));
+  }
+
+  /* 图表说明在窄屏换到第二行，压小一号，免得跟标题抢视线 */
+  .dining-chart-head .tool-meta {
+    font-size: 0.7rem;
+  }
+}
+
+/* 快捷价用虚线框：和实线的品类、区区分开，一眼知道「这不是分类，是快速填数」 */
+.dining-quick {
+  min-height: 28px;
+  padding: 0 0.55rem;
+  border: 1px dashed #d9dee4;
+  border-radius: 8px;
+  background: #fff;
+  color: #6b7280;
+  font: inherit;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dining-quick:hover {
+  border-color: #b9c0c8;
+  color: #1f2937;
+}
+
+.dining-quick.is-active {
+  border-style: solid;
+  border-color: #1f2937;
+  background: #f9fafb;
+  color: #1f2937;
+}
+
+/* 不填价时的红线速览：一行四段，替掉空白结论卡 */
+.dining-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dining-scale-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-size: 0.74rem;
+  color: #9ca3af;
+}
+
+.dining-scale-item b {
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 该区红线是推算的，就在结论里明说，别让人以为是实测 */
+.dining-flag {
+  margin-left: 0.4rem;
+  padding: 0 0.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 3px;
+  font-size: 0.62rem;
+  color: #9ca3af;
+}
+
+/* 速览条里的推算标记就贴在最后一档后面，别推到行尾显得孤零零 */
+.dining-scale .dining-flag {
+  align-self: center;
+}
+
+.dining-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.dining-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  color: #9ca3af;
+}
+
+.dining-legend-item i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
 .tools-state {
   margin: 0;
   padding: 2rem 1rem;
