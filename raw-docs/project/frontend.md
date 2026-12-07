@@ -179,6 +179,14 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 **选图看的是"趋势还是构成"**：趋势用线或针图，时间轴天然等距、宽度无关；构成和排序用横条，标签直接放行首；二维分布用热力图，格子边长固定；单个数值用大数字卡，不要为了凑图硬画。位置和长度承载数值，颜色只做辅助；反过来只适用于热力图这种二维场景。
 
+### 简历：给人和解析器各留一条路
+
+简历正文不是写死在页面里的，是后端 `resumes.content_html` 存的一段 HTML，`/profile` 取默认那条渲染。好处是后台可改，代价是这段 HTML 必须先过 `utils/resumeHtml.ts` 的 `sanitizeResumeHtml()`——它有标签白名单与类名白名单，**白名单外的 class 会被整条丢掉，标签会连壳一起剥**（不含 `article`，可用的只有 `div/section/header/h1/h2/h3/p/ul/li/span/strong/em/br/hr/a`）。所以新排版要么复用已登记的类名，要么先往 `ALLOWED_CLASSES` 里加，再写 CSS；漏登记的表现是"样式写了但线上没生效"，很容易误判成缓存。
+
+当前版式是 `.ats-resume` 这一套：单栏、780px 居中、无表格无图标无多列，区块名只用标准词（核心摘要 / 技术栈 / 工作经历 / 项目经历 / 教育经历 / 语言与证书），每条 bullet 都是「动词 + 对象 + 数字结果」，时间是 `YYYY.MM – YYYY.MM`。这套写法的目的不是好看，而是让简历解析器能稳定切出公司、职位、起止时间和关键词；花哨的双栏、进度条式技能条、图标代替文字，都会把字段解析成空。
+
+打印链路是 react-to-print 打 `.profile-print-root`，`@page` 定在 `A4 / 15mm 16mm`（`pages/Profile/Profile.css`），打印时 `.profile-preview-wrap` 的 margin、padding 归零。分页有两条硬规则，写在 `styles/resume.css` 的 `.ats-resume` 段里：`.ats-job-head` 带 `break-inside: avoid`（公司名和日期不许分到两页，否则解析出来是"公司无任职时间"），`.ats-job-meta` 带 `break-before: avoid`。改版式时容易忽略这一点——网页看着正常，导出的 PDF 里公司名孤零零留在页尾。
+
 ## 七、体积：懒加载的账
 
 最近一次构建的产物：

@@ -122,6 +122,8 @@ node scripts/check-contract.mjs --api "D:\this_code\cloudflare-workers\api-worke
 
 - 已否决：pickle→JSON（用户原话"随意 py 对象都可以保存"）、CSS hex 变量化、目录命名改造、原生 `input[type=date]`。CSS **按组件归属拆文件**已采纳（`pages/Space/` 下 `Space.css` 外壳 + `SpaceMemos.css` / `SpaceConsumables.css` / `SpaceCalendar.css`，各自就近 `import`），只是不引入颜色变量。
 - 站内时间统一 UTC datetime；博客编辑必须支持全屏。
+- **简历正文存在 D1 的 `resumes.content_html` 里**，渲染前要过 `src/utils/resumeHtml.ts` 的 `sanitizeResumeHtml()`：标签白名单不含 `article`（可用 `div/section/header/h1/h2/h3/p/ul/li/span/strong/em/br/hr/a`），类名白名单在 `ALLOWED_CLASSES`（现有 `ats-*` 13 个）。**新类名不登记就等于没写样式**，别当缓存问题排查。版式目标是机器可解析（单栏、标准区块名、`动词+对象+数字`bullet、`YYYY.MM – YYYY.MM`），不是视觉炫技。
+- 打印分页有硬约束：`.ats-job-head` 必须 `break-inside: avoid`、`.ats-job-meta` 必须 `break-before: avoid`，否则公司名和任职时间会分到两页，解析器读出来"公司无时间"。改完必须导 PDF 看一眼分页，网页预览看不出来。
 
 ## 8. 视觉语言（动样式之前先读这一节）
 
