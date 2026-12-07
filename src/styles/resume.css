@@ -136,3 +136,170 @@
     display: block !important;
   }
 }
+
+/* --- ATS 版式（.ats-resume） -----------------------------------------------
+ * 和上面的模板版式互不干扰：只有正文自带 .ats-resume 根类时才生效。
+ * 设计目标不是"花"，而是「机器可解析 + 人读得清」：
+ * 单栏、无表格、无图、section 名标准化，每条 bullet 一句一指标。
+ */
+
+.ats-resume {
+  max-width: 780px;
+  margin: 0 auto;
+  color: #374151;
+  font-size: 0.94rem;
+  line-height: 1.62;
+}
+
+/* 头部：姓名 / 目标岗位 / 联系行，三层信息，中间用 2px 实线收口 */
+.ats-head {
+  padding-bottom: 16px;
+  border-bottom: 2px solid #1f2937;
+  margin-bottom: 20px;
+}
+.ats-resume .ats-head h1 {
+  margin: 0;
+  color: #111827;
+  font-size: 2.05rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.ats-role {
+  margin: 6px 0 0;
+  color: #4b5563;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+.ats-contact {
+  margin: 10px 0 0;
+  color: #6b7280;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 区块标题：小号 + 字距，靠细线分隔，不抢正文视觉 */
+.ats-section {
+  margin-top: 22px;
+}
+.ats-resume .ats-section h2 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e5e7eb;
+  color: #6b7280;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+}
+.ats-summary {
+  margin: 0;
+  color: #374151;
+}
+
+/* 技能表：左侧固定宽度类别名，右侧逗号/顿号分隔的关键词，纯文本可线性抽取 */
+.ats-skills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ats-skills li {
+  display: flex;
+  gap: 14px;
+  padding: 3px 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.ats-skills strong {
+  flex: 0 0 66px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+/* 经历条目 */
+.ats-job {
+  margin-top: 18px;
+}
+.ats-job:first-of-type {
+  margin-top: 6px;
+}
+.ats-job-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  break-inside: avoid; /* 公司名和日期必须同一页，被劈开时 ATS 会对不上时间 */
+  break-after: avoid;
+}
+.ats-resume .ats-job-head h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 0.99rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ats-job-role {
+  margin-left: 8px;
+  color: #4b5563;
+  font-size: 0.87rem;
+  font-weight: 400;
+}
+.ats-date {
+  color: #6b7280;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ats-job-meta {
+  margin: 3px 0 0;
+  color: #9ca3af;
+  font-size: 0.79rem;
+  break-before: avoid; /* 行业/规模这行跟着公司名，不要孤零零落到下一页 */
+}
+
+.ats-resume ul {
+  margin: 7px 0 0;
+  padding-left: 1.05rem;
+}
+.ats-resume li {
+  margin: 4px 0;
+  break-inside: avoid;
+}
+.ats-resume li::marker {
+  color: #9ca3af;
+}
+/* bullet 里的数字加粗：扫描时先看到指标，再读上下文 */
+.ats-resume li strong {
+  color: #111827;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ats-edu {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+
+@media print {
+  .ats-resume {
+    max-width: none;
+    font-size: 9.6pt;
+    line-height: 1.5;
+  }
+  .ats-resume .ats-head h1 {
+    font-size: 20pt;
+  }
+  .ats-section {
+    margin-top: 12pt;
+  }
+  .ats-job {
+    margin-top: 9pt;
+  }
+  .ats-resume .ats-section h2 {
+    margin-bottom: 6pt;
+  }
+}

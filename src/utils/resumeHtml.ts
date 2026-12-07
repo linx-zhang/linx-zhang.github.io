@@ -37,6 +37,20 @@ const ALLOWED_CLASSES = new Set([
   'exp-head',
   'exp-date',
   'proj-item',
+  // ATS 版式：根类承载整份样式作用域，其余是版块与行级排布
+  'ats-resume',
+  'ats-head',
+  'ats-role',
+  'ats-contact',
+  'ats-section',
+  'ats-summary',
+  'ats-skills',
+  'ats-job',
+  'ats-job-head',
+  'ats-job-role',
+  'ats-date',
+  'ats-job-meta',
+  'ats-edu',
 ])
 
 /** 这些标签连同内容一起丢掉；其余未知标签只脱壳、保留文字 */
