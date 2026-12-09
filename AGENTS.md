@@ -22,7 +22,7 @@ push 到 `main` 触发 `.github/workflows/build.yml`，job `build` 依次执行�
 | 1 | 装依赖 | `npm ci`（node 22 + npm 缓存） |
 | 2 | 静态检查 | `npm run lint` → **oxlint** |
 | 3 | 分层依赖 | `npm run check:layers` → **scripts/check-layers.mjs** |
-| 4 | 单元测试 | `npm test` → **vitest run**（当前 44 个文件 387 例） |
+| 4 | 单元测试 | `npm test` → **vitest run**（当前 45 个文件 402 例） |
 | 5 | 契约漂移 | `git clone --depth 1 .../cf-api-worker.git /tmp/cf-api-worker` 后 `node scripts/check-contract.mjs --api /tmp/cf-api-worker` |
 | 6 | 构建 | `npm run build` = **`tsc -b`** + `node scripts/build-docs.mjs` |
 | 7 | 产物完整 | `docs/index.html`、`docs/404.html`、`docs/wiki/index.json`、`docs/assets/` 存在 |
@@ -163,6 +163,7 @@ node scripts/check-contract.mjs --api "D:\this_code\cloudflare-workers\api-worke
   - 陶土：`#87554a` → `#b18d80` → `#ded0c9` → `#f0e7e2`（`Tools/dining.ts` 的 `tierColor`，餐饮热力图）
   - 蓝：`#2563eb` + 0.16→0.02 的竖向渐变填充（`FinanceTool` 的余额曲线）
 - 维度超过色阶档数时，用**位置 / 形状 / 直接标注**扩展，不要加第二个色相。
+- 一个例外：**逐行状态标记**（text diff）可以用局部背景色区分增删，取值沿用 GitHub diff 那套（增 `#e6ffec` / 行号列 `#ccffd8` / `+` `#1a7f37`，删 `#ffebe9` / 行号列 `#ffd7d5` / `−` `#cf222e`）。这是"颜色编码状态"的正例，不是装饰；但同页文字仍然全黑（`#111827`），别把未改动的行压灰。
 
 **④ 图形几何不跟随容器**：柱宽、格边长、线宽必须封顶（`max-width` 或固定 px），只让**间距**随容器伸缩。反例就在这仓库里：后台"每日浏览"的柱宽写的是 `width: 100%`，铺满 `flex: 1` 的槽位，后台内容区 920px 时 7 天每根柱被拉到 100px 宽、168px 高，比例接近 1:1.5，看着像七块砖，手机 390px 反而正常。修法是给 `.analytics-bar` 一句 `max-width: 56px`——柱宽定住，宽屏只让柱距变大。同理，柱状图/条形图里"柱子宽度 = 容器宽度 / 类目数"这种写法不要再出现。
 

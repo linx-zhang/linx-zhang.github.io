@@ -1,8 +1,9 @@
 /**
  * 大文件用 useDeferredValue 延后重算，连续输入时不会每敲一个字都整份 diff。
- * 结果行加 content-visibility，10 万行时只布局视口附近的行。
+ * 结果区不再限高、整段铺在页面上：内部再套一层滚动条会让「往下翻」和「翻页面」两套滚动打架，
+ * 长行靠 .diff-view 自己的横向滚动解决，需要独占屏幕时用结果区的「全屏」按钮。
  */
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useCopy } from '@/hooks/useCopy'
 import {
   MAX_DIFF_LINES,
@@ -42,6 +43,23 @@ export default function DiffTool() {
   const { copy, isCopied } = useCopy()
   const oldInputRef = useRef<HTMLInputElement | null>(null)
   const newInputRef = useRef<HTMLInputElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  // 全屏是浏览器的外部状态，按 Esc 退出不会经过 onClick，只能监听事件同步按钮文案
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(document.fullscreenElement === stageRef.current)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen()
+      return
+    }
+    void stageRef.current?.requestFullscreen?.()
+  }
 
   const deferredOldText = useDeferredValue(oldText)
   const deferredNewText = useDeferredValue(newText)
@@ -201,14 +219,14 @@ export default function DiffTool() {
             />
             忽略行尾空白
           </label>
-          <label className="tool-check">
-            <input
-              type="checkbox"
-              checked={onlyDiff}
-              onChange={(event) => setOnlyDiff(event.target.checked)}
-            />
+          <button
+            type="button"
+            className={onlyDiff ? 'diff-mode is-on' : 'diff-mode'}
+            aria-pressed={onlyDiff}
+            onClick={() => setOnlyDiff((value) => !value)}
+          >
             只看差异
-          </label>
+          </button>
           <button type="button" className="tool-button" onClick={swap}>
             交换两边
           </button>
@@ -236,13 +254,18 @@ export default function DiffTool() {
               </p>
             </div>
             {stats.added + stats.removed > 0 && (
-              <button
-                type="button"
-                className={isCopied('diff') ? 'tool-button is-copied' : 'tool-button'}
-                onClick={() => void copy(diffToText(rows), 'diff')}
-              >
-                {isCopied('diff') ? '已复制' : '复制差异'}
-              </button>
+              <div className="diff-actions">
+                <button
+                  type="button"
+                  className={isCopied('diff') ? 'tool-button is-copied' : 'tool-button'}
+                  onClick={() => void copy(diffToText(rows), 'diff')}
+                >
+                  {isCopied('diff') ? '已复制' : '复制差异'}
+                </button>
+                <button type="button" className="tool-button" onClick={toggleFullscreen}>
+                  {isFullscreen ? '退出全屏' : '全屏'}
+                </button>
+              </div>
             )}
           </div>
 
@@ -253,15 +276,20 @@ export default function DiffTool() {
                 : '当前只显示差异，但没有可显示的差异行。'}
             </p>
           ) : (
-            <div className="diff-view">
-              {visibleRows.map((row, index) => (
-                <div className={`diff-row diff-${row.kind}`} key={`${row.oldLine ?? 0}-${row.newLine ?? 0}-${index}`}>
-                  <span className="diff-line-no">{row.oldLine ?? ''}</span>
-                  <span className="diff-line-no">{row.newLine ?? ''}</span>
-                  <span className="diff-sign">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '}</span>
-                  <code className="diff-text">{row.text || ' '}</code>
-                </div>
-              ))}
+            <div className="diff-stage" ref={stageRef}>
+              <div className="diff-view">
+                {visibleRows.map((row, index) => (
+                  <div
+                    className={`diff-row diff-${row.kind}`}
+                    key={`${row.oldLine ?? 0}-${row.newLine ?? 0}-${index}`}
+                  >
+                    <span className="diff-line-no">{row.oldLine ?? ''}</span>
+                    <span className="diff-line-no">{row.newLine ?? ''}</span>
+                    <span className="diff-sign">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '}</span>
+                    <code className="diff-text">{row.text || ' '}</code>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
           {rows.length > 0 && (

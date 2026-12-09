@@ -23,6 +23,7 @@ const HashTool = lazy(() => import('./HashTool'))
 const CalendarTool = lazy(() => import('./CalendarTool'))
 const PersonalityTool = lazy(() => import('./PersonalityTool'))
 const DiningTool = lazy(() => import('./DiningTool'))
+const CharsetTool = lazy(() => import('./CharsetTool'))
 
 interface ToolMeta {
   slug: string
@@ -343,6 +344,21 @@ const TOOLS: ToolMeta[] = [
         <path d="M4.8 17.4l4.1-4.3 3.1 2.5 5.4-6.4" />
         <path d="M14.5 6.4h5v5" />
         <path d="M5 20h14" />
+      </ToolIcon>
+    ),
+  },
+  {
+    slug: 'charset',
+    label: '字符编码',
+    Component: CharsetTool,
+    hint: 'ASCII 表 · UTF-8 / GBK · 乱码修复',
+    detail:
+      'ASCII 全表可按十进制、十六进制、二进制、字符或名称搜；文本与 UTF-8、UTF-16、GBK 字节互转，逐字符看码位；再贴一段乱码，把几条常见的编码错配都跑一遍按可读性排序。',
+    icon: (
+      <ToolIcon>
+        <path d="M6.5 6.5h11v11h-11z" />
+        <path d="M10.2 6.5v11M13.8 6.5v11" />
+        <path d="M6.5 10.2h11M6.5 13.8h11" />
       </ToolIcon>
     ),
   },

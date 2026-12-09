@@ -1,5 +1,30 @@
 /* ===== 文本 Diff ===== */
 
+/* Source Code Pro 只服务 Diff 结果区，latin 子集自托管（SIL OFL），不走外网 CDN */
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/source-code-pro/source-code-pro-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/source-code-pro/source-code-pro-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/source-code-pro/source-code-pro-latin-600.woff2') format('woff2');
+}
+
 .diff-file-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -65,24 +90,80 @@
   min-width: 0;
 }
 
+.diff-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+}
+
+/* 「只看差异」是模式开关，不是一次性动作：打开时反白，和分段控件的激活态同一套语言 */
+.diff-mode {
+  padding: 0.32rem 0.85rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.diff-mode:hover {
+  background: #f3f4f6;
+}
+
+.diff-mode.is-on,
+.diff-mode.is-on:hover {
+  border-color: #1f2937;
+  background: #1f2937;
+  color: #fff;
+}
+
+/* 结果整段铺在页面上：不再限高，纵向交给页面滚动，横向只在这里滚 */
 .diff-view {
-  max-height: 520px;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #fff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  color: #111827;
+  font-family: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Source Code Pro 笔画偏细，12.5px 在 Windows 100% 缩放下发虚；13px + 500 才是它的正常观感 */
+  font-size: 13px;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
   line-height: 1.65;
 }
 
+/* 全屏时这块占满视口，内部纵向滚动只在这里发生 */
+.diff-stage:fullscreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  overflow: auto;
+  background: #fbfbfc;
+}
+
+.diff-stage:fullscreen .diff-view {
+  flex: 1;
+  overflow: auto;
+  border-radius: 10px;
+}
+
+/* 行宽跟着最长的一行走：宽度用 max-content，min-width: 100% 保证短行也能铺满容器，
+   这样超长单行会把 .diff-view 的 scrollWidth 撑开、出现横向滚动条，而不是被截断。
+   这里不能用 content-visibility: auto —— 屏外行一旦套上尺寸包含，max-content 量不出来，
+   横滚宽度会随着滚动忽大忽小；相比之下几百行的渲染开销可以接受。 */
 .diff-row {
   display: grid;
-  grid-template-columns: 3.2rem 3.2rem 1.4rem minmax(0, 1fr);
+  grid-template-columns: 3.2rem 3.2rem 1.4rem minmax(max-content, 1fr);
   align-items: baseline;
-  min-width: 0;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 21px;
+  width: max-content;
+  min-width: 100%;
 }
 
 .diff-row + .diff-row {
@@ -91,7 +172,7 @@
 
 .diff-line-no {
   padding: 0.15rem 0.45rem;
-  color: #b6bcc6;
+  color: #9aa1ab;
   text-align: right;
   user-select: none;
 }
@@ -104,30 +185,43 @@
 }
 
 .diff-text {
-  min-width: 0;
   padding: 0.15rem 0.65rem 0.15rem 0;
-  color: #1f2937;
+  color: #111827;
+  /* <code> 的 UA 样式带 monospace，不显式继承会把上面的字体盖掉 */
+  font-family: inherit;
   white-space: pre;
 }
 
+/* 增删行的底色直接抄 GitHub diff 的取值，不做淡化：
+   diff 是要一眼扫出改动的工具，低饱和底色在小字号下几乎看不出边界。 */
 .diff-row.diff-add {
-  background: #f0fdf4;
+  background: #e6ffec;
 }
 
 .diff-row.diff-add .diff-sign {
-  color: #15803d;
+  color: #1a7f37;
+}
+
+.diff-row.diff-add .diff-line-no {
+  background: #ccffd8;
 }
 
 .diff-row.diff-del {
-  background: #fef2f2;
+  background: #ffebe9;
 }
 
 .diff-row.diff-del .diff-sign {
-  color: #b91c1c;
+  color: #cf222e;
 }
 
+.diff-row.diff-del .diff-line-no {
+  background: #ffd7d5;
+}
+
+/* 未变行的文字不改色：Bitbucket 那套观感——字全黑，只有改动行有底色。
+   之前用 #6b7280 把未变行压灰，扫读时整块发虚，值不回那点区分度。 */
 .diff-row.diff-equal .diff-text {
-  color: #6b7280;
+  color: #111827;
 }
 
 @media (max-width: 900px) {
@@ -139,10 +233,10 @@
 
 @media (max-width: 720px) {
   .diff-row {
-    grid-template-columns: 2.2rem 2.2rem 1.2rem minmax(0, 1fr);
+    grid-template-columns: 2.2rem 2.2rem 1.2rem minmax(max-content, 1fr);
   }
 
   .diff-view {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 }

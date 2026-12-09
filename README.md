@@ -13,7 +13,7 @@ You are a senior full-stack/frontend engineer maintaining this repository.
   - /blog/:id : PostDetail 文章详情与评论
   - /admin : 管理后台，RequirePermission 的 `anyOf={ADMIN_AREA_PERMISSIONS}`（post:update:any / post:delete:any / user:read:any / activity:read:any / invite_code:read:any / resume:manage:any 任一即可进入，分区各自再校验）；tab 条通过 ?tab=users|posts|resumes|activity|analytics 深链（默认 users），邀请码是独立分区 ?tab=invites，不占 tab 条，入口在用户页标题行
   - /space/memos : 个人空间·备忘录（列表 / 日历 ?view=calendar）；/space/consumables : 个人空间·消耗品；/space 为板块根，默认落备忘录；未登录只显示页内登录门
-  - /tools : 工具箱入口（20 张卡片）；/tools/:slug : 单个工具整页（calendar / timestamp / mbti / random / dining / clip / hash / stock / json / naming / sql / regex / diff / jwt / url / cron / color / qr / image / finance）；/tools/clip/:code : 共享剪切板阅读页（免登录，:code 为 32 位 uuid4 hex）
+  - /tools : 工具箱入口（21 张卡片）；/tools/:slug : 单个工具整页（calendar / timestamp / mbti / random / dining / clip / hash / stock / json / naming / sql / regex / diff / jwt / url / cron / color / qr / image / finance / charset）；/tools/clip/:code : 共享剪切板阅读页（免登录，:code 为 32 位 uuid4 hex）
   - /profile : 独立简历页（不套 RootLayout，A4 打印优化），默认简历从后端取，无默认时回退内置模板
   - /r/:code : 简历限时分享短链，同一页面渲染，code 过期 / 撤销 / 简历删除后提示失效
 - Auth: 登录/注册成功后 token 存 localStorage（blog_access_token）；AuthProvider 启动时拉 GET /auth/me 获取 user + permissions，并监听 window 的 auth:unauthorized 事件清理登录态。request() 只在 401 时清 token 并广播该事件（403 是「没有这个权限」的业务结果，不清登录态）；登录/注册这类端点传 `skipAuthReset: true`，避免「凭据错」被当成 token 失效把登录框关掉。- Permission codes（后端下发、前端只消费）: account:read:self / account:update:self、post:create|update:own|update:any|delete:own|delete:any、comment:create|delete:own|delete:any、invite_code:read:any|create:any|delete:any、user:read:any|update:any|delete:any|reset_password:any、activity:read:any|write:self、clip:delete:own|delete:any、resume:manage:any。
@@ -25,7 +25,7 @@ You are a senior full-stack/frontend engineer maintaining this repository.
 - Space consumables: src/api/consumables.ts 调 `/api/consumables`（GET 全量列表 / POST 新建并开第一轮 / PATCH / DELETE / GET cycles / POST cycles / POST finish / PATCH cycle）。口径是**周期为主**：一次「开封→用完」一行，日常只点一次「用完了」，再选「先不买」或「继续记」；下一轮预计天数取最近至多两轮实测均值。`started_on` / `ended_on` / `due_on` 是**本地日** `YYYY-MM-DD`，请求带 `today=本地日期`，服务端按它现算状态、剩余天数与进度；`quantity` / `unit` 只展示不参与计算。整张卡可点击进入详情，卡内按钮（用完了 / 补货 / 详情）不被卡片点击劫持；两个板块共用页头日期·星期·农历，分别走 `/space/memos` 与 `/space/consumables`。
 - Tools: src/pages/Tools/index.tsx 是一张注册表（`slug / label / hint / detail / icon / Component`），渲染顺序就是数组顺序；新增工具只需加一条 + 一条路由。JSON / SQL / 正则 / 文本 Diff / JWT 解析 / URL 编解码 / Cron / 颜色 / 二维码 / 图片压缩 / 复利定投 / 股票跟踪 / 时间戳 / UUID+密码 / 文件哈希 / 万年历 / MBTI+星座这些工具纯本地计算（哈希走 `hash-wasm`，8MB 分块读完再算，WASM 直到真的开始算才 `import()`；Diff 走 `diff` 的逐行比较；颜色选色卡走本地 HSV 换算；二维码走 `qrcode`，中心 logo 由 Canvas 合成；万年历走 `lunar-javascript`，农历、节气、节日与法定放假/调休都按天缓存，页头与工具页共用 src/utils/lunar.ts；股票跟踪不抓行情，只解析豆包返回的合并 JSON，指标、日 K / 趋势图和 RSI 热度条都在本地算）；共享剪切板走后端 src/api/clips.ts（POST /clips 生成 32 位 uuid4 短链、GET /clips/:code 免登录读、DELETE /clips/:code 撤销），内容存 D1 的 cache_entries（`clip:` 前缀、24h TTL），GET 有每 ip 60 次/分 + 每 code 120 次/分的独立预算（429 rate_limited）。复制反馈统一走 src/hooks/useCopy（工具按钮）与 src/utils/clipboard（Markdown 代码块、后台复制），不再各自写 navigator.clipboard。
 - 放假与调休（万年历）：`lunar-javascript` 的 `HolidayUtil` 内置国务院放假安排，数据在库里、不联网、不调 API；本站用它画格子角标（`休` / `班`）和详情卡那行「休假 · 国庆节（10 月 1 日 – 10 月 7 日，共 7 天）」。库目前覆盖 **2001–2027**，更远的年份 `getHoliday` 返回 null，页面按「没有安排」静默处理（不会报错、也不会瞎标）。国务院每年 11–12 月公布次年安排，届时 `npm update lunar-javascript` 升版本即可，不用改代码。
-- Bundle: 分包做在「重依赖」上，而不是按页面铺开。页面级只懒加载三个把 react-markdown / Prism / rehype 带进来的页面（Docs / Blog / PostDetail）；工具箱的二十个工具组件各自 `lazy()`（JsonTool / NamingTool / SqlTool / RegexTool / DiffTool / JwtTool / UrlTool / CronTool / ColorTool / QrTool / ImageTool / FinanceTool / DiningTool / StockTool / TimestampTool / RandomTool / ClipTool / HashTool / CalendarTool / PersonalityTool），写作面板里的 MarkdownView 也是懒加载。Home、DocsHome、Space、Admin、Tools 入口、Profile 仍在主包（`docs/assets/index-*.js`），切常用页不闪占位。
+- Bundle: 分包做在「重依赖」上，而不是按页面铺开。页面级只懒加载三个把 react-markdown / Prism / rehype 带进来的页面（Docs / Blog / PostDetail）；工具箱的二十一个工具组件各自 `lazy()`（JsonTool / NamingTool / SqlTool / RegexTool / DiffTool / JwtTool / UrlTool / CronTool / ColorTool / QrTool / ImageTool / FinanceTool / DiningTool / StockTool / TimestampTool / RandomTool / ClipTool / HashTool / CalendarTool / PersonalityTool / CharsetTool），写作面板里的 MarkdownView 也是懒加载。Home、DocsHome、Space、Admin、Tools 入口、Profile 仍在主包（`docs/assets/index-*.js`），切常用页不闪占位。
 - Styling & UX: 极简低饱和配色（#1f2937 正文、#4b5563 次要文字、#e5e7eb 边框），PC 优先响应式；组件样式就近放在同名 *.css，由组件内 import。
 - Print Rule: 所有非打印 UI 加 className="no-print"，@media print 隐藏；简历页使用 A4 版式。
 - Resume: 后台 `?tab=resumes` 管理多份 HTML 简历（标题 / 备注 / 正文），默认简历供 `/profile`，分享按 1 小时 / 24 小时 / 7 天 / 30 天签发 12 位短码（`/r/<code>`）。正文入库保留原文，渲染前统一过 `src/utils/resumeHtml.ts` 白名单（标签、类名、`href` 协议），后台编辑器预览与阅读页同一套净化。
@@ -85,7 +85,7 @@ npm run preview
 # 运行 oxlint
 npm run lint
 
-# 跑单元测试（vitest，44 个文件 387 例）
+# 跑单元测试（vitest，45 个文件 402 例）
 npm run test
 ```
 

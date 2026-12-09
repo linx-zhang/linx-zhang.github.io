@@ -53,7 +53,7 @@ GitHub Pages 对 `/blog/36` 这类路径没有对应文件，会返回 404 页�
 
 ### 懒加载只切三刀
 
-`Docs`、`Blog`、`PostDetail` 三块单独成包，理由是它们共享 `react-markdown` / `rehype` / `prism` 这一串重依赖；首页、知识库列表、空间、工具箱、后台保持静态导入，换页不闪占位。工具箱内部再切一刀：二十个工具组件各自 `lazy()`，进 `/tools` 只加载图标列表，点进去才拉对应实现。文件哈希在这一刀之外还有第二层：`hash-wasm` 的 WASM 直到真的开始算哈希时才 `import()`，只打开页面不选算法不付这笔体积。
+`Docs`、`Blog`、`PostDetail` 三块单独成包，理由是它们共享 `react-markdown` / `rehype` / `prism` 这一串重依赖；首页、知识库列表、空间、工具箱、后台保持静态导入，换页不闪占位。工具箱内部再切一刀：二十一个工具组件各自 `lazy()`，进 `/tools` 只加载图标列表，点进去才拉对应实现。文件哈希在这一刀之外还有第二层：`hash-wasm` 的 WASM 直到真的开始算哈希时才 `import()`，只打开页面不选算法不付这笔体积。
 
 ## 三、数据层：一个函数收口
 
@@ -152,9 +152,39 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 权限码本身也由后端下发：`/api/auth/me` 返回 `permissions` 数组，前端 `usePermission().has(code)` 消费，页面里不写 `role === 'admin'` 这种硬编码。角色改名、加一个 `internal` 角色，前端一行都不用改。
 
+### 文本 Diff 为什么要自己撑宽
+
+`.diff-row` 是四列 grid（旧行号 / 新行号 / 加减号 / 正文）。早年正文列写的是 `minmax(0, 1fr)`，行宽永远等于容器宽，超长单行只能溢出到卡片外面被裁掉，横向滚动条根本不出现——想对一眼两版的差别，得先把窗口拉宽或者自己换行。
+
+现在正文列用 `minmax(max-content, 1fr)`，行元素再补 `width: max-content; min-width: 100%`：短行靠 `min-width` 铺满容器保持底色整齐，长行把 `.diff-view` 的 `scrollWidth` 真正撑开，底部就出现横向滚动条。
+
+顺手必须删掉 `.diff-row` 上的 `content-visibility: auto`：它给屏外行套了尺寸包含，`max-content` 量不出来，行宽会随纵向滚动忽大忽小，横滚条跟着闪。几千行的渲染开销换来稳定的滚动行为，值。
+
+结果区**不再限高**（原先是 `max-height: 520px; overflow: auto`）。内外两层滚动条会互相打架：滚轮到底想把页面往下翻，结果先被结果区的内层滚走一段。现在整段差异直接铺在页面上，纵向交给文档自己的滚动，`.diff-view` 只保留 `overflow-x: auto` 处理长行。代价是长文件会把页面拉得很长，所以结果区右侧留了一个**全屏**按钮（`requestFullscreen` 在 `.diff-stage` 上），全屏里再把纵向滚动收回到视图内部，`fullscreenchange` 事件同步按钮文案——按 Esc 退出不经过点击，只能靠监听。
+
+「只看差异」原来是 checkbox，现在是一个模式按钮（`.diff-mode`，激活时深底白字，和分段控件同一套语言）：它改的是视图而不是一次动作，checkbox 那种「勾了就完事」的语义会让人以为它是一次性筛选。
+
+### 字符编码工具的 GBK 与 Latin-1
+
+`src/pages/Tools/charset.ts` 做三件事：ASCII 全表、文本 ↔ 字节、乱码修复。
+
+**浏览器没有 GBK 编码器**，`TextEncoder` 只有 UTF-8，`TextDecoder('gbk')` 只能解不能编。所以进第一层懒建一张反查表：拿 `TextDecoder('gbk')` 把 lead `0x81–0xFE` × trail `0x40–0xFE`（跳过 `0x7F`，约 2.3 万次解码）全解一遍，收下「恰好解出一个字符」的映射。只开 ASCII 页不会付这份开销，第一次做 GBK 编码才建，之后复用。
+
+**Latin-1 不能交给 `TextDecoder`**：WHATWG 把 `iso-8859-1` 标签映射到 windows-1252，`0x80–0x9F` 里有几个字节在那边是未定义、会变成替换符。UTF-8 中文字节一过就丢信息，修乱码的往返直接断掉。所以 `decodeLatin1()` 自己写——一个字节就是一个码位，`String.fromCharCode` 按 16KB 分块拼。
+
+**修复规则一律是逆向的**：乱码是「原始字节被甲乙两个编码先后读过」，要先把乱码按后一个编码还原成字节，再按前一个编码重新解码。写成正向（把正常文本再解一遍）只会更乱——所以规则只有三条：Latin-1 还原后按 UTF-8 解、GBK 还原后按 UTF-8 解、Latin-1 还原后按 GBK 解。
+
+排序用的 `readabilityScore()` 只数毛病：替换符、问号、控制字符扣重分，`0x80–0xFF` 的 Latin-1 区字符（正常中文里几乎不出现）扣轻分。早期版本按「汉字加分、字母加分」累加，结果一串 `???` 也能拿高分，把修对的那条挤到列表末尾。
+
+页面上的示例乱码一律**运行时生成**（`decodeBytes(utf8Bytes('你好，世界'), 'gbk')`），不在源码里直接写 `ä½ å¥½`——那里的第三字符是 NBSP、`0x8C` 是 C1 控制字符，编辑器和换行转换随手就改掉了，看上去一样、字节不对，演示反而失效。
+
+顺带两个 CSS 坑：`.tool-input` 带 `flex: 1 1 16rem`、`.tool-editor` 带 `min-height: calc(100vh - 340px)`，放进 `.tool-block` 这个纵向 flex 里会分别长成一大片空白和一个满屏高的输入框。工具页要紧凑表单时必须自己按回去（`.charset-search` / `.charset-editor`）。
+
+ASCII 表**不做内部滚动**：128 个码位（控制字符 33 + 可打印 95）分两张表一次铺满页面，外面只留一条 1px 边框。给表格套 `max-height + overflow: auto` 的后果是「看表要滚小窗、看页面要滚大窗」两套滚动打架，翻到表底想继续往下读，滚轮先被内层吃掉一段。页面因此变得很长，这是刻意的取舍——查表是「一眼扫到底」的动作。窄屏（≤720px）下把二进制列整列隐藏，避免 40 位二进制把表撑出屏幕。
+
 ## 六、样式：全局层 + 页面层
 
-44 个 CSS 文件、12768 行，结构是「两层」：
+45 个 CSS 文件、13228 行，结构是「两层」：
 
 - `styles/layers.css` + `styles/shared.css`：跨页面共用的按钮、错误提示、根级重置。
 - 各页面自己的 `*.css`：只写本页布局。
@@ -165,7 +195,7 @@ throw new ApiError(response.status, 'invalid_response', '响应不是 JSON，接
 
 同理，`html { scrollbar-gutter: stable }` 是为了修一个很隐蔽的抖动：列表从「短（无滚动条）」切到「长（有滚动条）」时，居中容器会被滚动条宽度推着左右抖——筛选、翻页、空态来回切最容易看见。
 
-页面样式里体量最大的现在是 `pages/Tools/Tools.css`（1846 行），但它只保留工具箱入口、页头与共用表单骨架；各工具自己的 CSS 就近放在组件旁，最大的是 `StockTool.css`（881 行，日 K / 趋势图、指标卡与 RSI 热度条），其次是 `PersonalityTool.css`（815 行）、`ColorTool.css`（353 行）、`QrTool.css`（288 行）、`FinanceTool.css`（262 行）、`ImageTool.css`（254 行）。`pages/Admin/Admin.css`（1205 行）、`pages/Blog/Blog.css`（650 行）仍是页面级合并样式。个人空间已按组件归属拆开：`Space.css` 只留页头、登录门、板块 tab 与视图切换这些外壳（241 行），备忘录 `SpaceMemos.css`（551 行）、消耗品 `SpaceConsumables.css`（510 行）、月历 `SpaceCalendar.css`（414 行）各自就近 `import`，切板块时随组件一起加载。拆的是「谁用这份样式」，不是颜色变量——全站仍直接写 hex，不引入 CSS 变量层。
+页面样式里体量最大的现在是 `pages/Tools/Tools.css`（1846 行），但它只保留工具箱入口、页头与共用表单骨架；各工具自己的 CSS 就近放在组件旁，最大的是 `StockTool.css`（881 行，日 K / 趋势图、指标卡与 RSI 热度条），其次是 `PersonalityTool.css`（815 行）、`Blog.css`（650 行）。`pages/Admin/Admin.css`（1206 行）仍是页面级合并样式。个人空间已按组件归属拆开：`Space.css` 只留页头、登录门、板块 tab 与视图切换这些外壳，备忘录 `SpaceMemos.css`（551 行）、消耗品 `SpaceConsumables.css`（510 行）、月历 `SpaceCalendar.css` 各自就近 `import`，切板块时随组件一起加载。拆的是「谁用这份样式」，不是颜色变量——全站仍直接写 hex，不引入 CSS 变量层。
 
 「不引入颜色变量」说的是写法，不是不能用颜色。真正的规则比"黑白灰"精确一些，值得写全，因为它决定了每一处新界面长什么样。
 

@@ -1,0 +1,198 @@
+/* 字符编码工具：三块内容共用一张表、一套结果块，颜色只用中性阶梯 + 复制成功的一点深色反白。 */
+
+.charset-tabs {
+  align-self: flex-start;
+}
+
+/* .tool-input 自带 flex: 1 1 16rem，在这个纵向 flex 的块里会长成一整片空白，必须按回固定高度 */
+.charset-search {
+  flex: none;
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+}
+
+.charset-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.7rem 0 0.4rem;
+}
+
+/* .tool-editor 默认是「吃满一屏」的大编辑器（min-height: 100vh - 340px），
+   这个工具只是贴一小段文本，按回正常高度，需要更大自己拖右下角。 */
+.charset-editor {
+  flex: none;
+  min-height: 7rem;
+}
+
+/* 表格整段铺在页面上，不做内部滚动：128 个码位分两张表列全，翻页交给文档本身。
+   代价是页面变长，换来的是「一次看全、不用在小窗里再滚一层」。 */
+.charset-scroll {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.charset-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.charset-table th {
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 0.74rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.charset-table td {
+  padding: 0.36rem 0.7rem;
+  border-top: 1px solid #f5f6f7;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.charset-table tbody tr {
+  cursor: pointer;
+}
+
+.charset-table tbody tr:hover {
+  background: #f9fafb;
+}
+
+.charset-table tbody tr.is-copied {
+  background: #1f2937;
+  color: #fff;
+}
+
+.charset-table tbody tr.is-copied td {
+  border-top-color: #1f2937;
+  color: #fff;
+}
+
+.charset-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.charset-bin {
+  color: #9ca3af;
+}
+
+.charset-char {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+/* 文本 → 字节的六行输出：标签窄、值可选中、复制按钮贴右 */
+/* .tool-row 本身是 flex，这里只调列宽：标签定宽、值吃掉剩余、复制按钮靠右 */
+.charset-row {
+  align-items: center;
+}
+
+.charset-row-label {
+  flex: 0 0 6.5rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+}
+
+.charset-row-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.1rem 0;
+  color: #1f2937;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  white-space: pre;
+}
+
+/* 字节解码结果：保留换行和空白，长行也允许横向滚 */
+.charset-result {
+  max-height: 240px;
+  margin-top: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  color: #1f2937;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.charset-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.charset-candidate {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.charset-candidate-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.charset-candidate-head strong {
+  color: #1f2937;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.charset-score {
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.charset-candidate-head .tool-mini {
+  margin-left: auto;
+}
+
+.charset-candidate .charset-result {
+  margin-top: 0;
+}
+
+.charset-candidate .tool-meta {
+  margin: 0.4rem 0 0;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 720px) {
+  /* 手机上二进制列会把表撑出屏幕，藏掉它，十进制/十六进制/字符仍然够用 */
+  .charset-th-bin,
+  .charset-bin {
+    display: none;
+  }
+
+  .charset-row {
+    flex-wrap: wrap;
+  }
+
+  .charset-row-label {
+    flex: 1 0 100%;
+    color: #6b7280;
+  }
+}
