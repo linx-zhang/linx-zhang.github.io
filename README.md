@@ -85,7 +85,7 @@ npm run preview
 # 运行 oxlint
 npm run lint
 
-# 跑单元测试（vitest，45 个文件 402 例）
+# 跑单元测试（vitest，45 个文件 404 例）
 npm run test
 ```
 

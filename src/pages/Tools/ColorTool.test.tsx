@@ -42,12 +42,46 @@ describe('颜色转换页', () => {
     expect(screen.getByText('rgb(0, 255, 0)')).toBeTruthy()
   })
 
-  it('认不出的内容只在失焦时提示，不打断输入', () => {
+  it('敲一个不合法字符就提示，不用等回车或失焦', () => {
     render(<ColorTool />)
     const input = hexInput()
-    fireEvent.change(input, { target: { value: '#12' } })
-    expect(screen.queryByText(/认不出这个颜色/)).toBeNull()
-    fireEvent.blur(input)
+
+    fireEvent.change(input, { target: { value: '#2' } })
     expect(screen.getByText(/认不出这个颜色/)).toBeTruthy()
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+
+    // 提示不影响输入内容，继续打字也不被改写
+    fireEvent.change(input, { target: { value: '#25' } })
+    expect(input.value).toBe('#25')
+    fireEvent.change(input, { target: { value: '#2563eb' } })
+    expect(input.value).toBe('#2563eb')
+    expect(screen.queryByText(/认不出这个颜色/)).toBeNull()
+  })
+
+  it('已经不可能补成颜色的输入实时提示，且不动输入内容', () => {
+    render(<ColorTool />)
+    const input = hexInput()
+
+    fireEvent.change(input, { target: { value: '#25g' } })
+    expect(input.value).toBe('#25g')
+    expect(screen.getByText(/认不出这个颜色/)).toBeTruthy()
+
+    // 改回合法值后提示消失，输入框保留用户写法（不等失焦才展开）
+    fireEvent.change(input, { target: { value: '#2563eb' } })
+    expect(input.value).toBe('#2563eb')
+    expect(screen.queryByText(/认不出这个颜色/)).toBeNull()
+  })
+
+  it('提示挂在输入框下方，并用 aria-invalid 标出来', () => {
+    render(<ColorTool />)
+    const input = hexInput()
+
+    fireEvent.change(input, { target: { value: 'rgb(1,2' } })
+    const hint = screen.getByText(/认不出这个颜色/)
+    expect(hint.id).toBe('color-hex-hint')
+    expect(hint.className).toBe('color-hex-hint')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.getAttribute('aria-describedby')).toBe('color-hex-hint')
+    expect(input.className).toContain('is-invalid')
   })
 })

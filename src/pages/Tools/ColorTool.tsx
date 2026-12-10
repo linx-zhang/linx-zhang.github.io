@@ -93,19 +93,28 @@ export default function ColorTool() {
     return parseColor(/^[0-9a-fA-F]{3,8}$/.test(trimmed) ? `#${trimmed}` : trimmed)
   }
 
-  // 输入过程中只在能解析时改颜色、不重写文本；认不出先不报错，等失焦再提示
+  const HEX_HINT = '认不出这个颜色，试试 #2563eb、#256、rgb(37, 99, 235) 或 hsl(221, 83%, 53%)'
+
+  /**
+   * 每敲一个字符就判一次，不等失焦。
+   *
+   * 中间态（`#2`、`#25` 还没补齐）也会当场标红——这是用户明确要的：宁可闪红，
+   * 也不要「输入完了却没反应」。判错的代价很小（继续打字就消失了），
+   * 判不出来的代价是用户以为输入生效了。
+   */
   const updateHex = (value: string) => {
     setHexText(value)
     const parsed = parseHexInput(value)
     if (parsed) apply(parsed, { syncText: false })
     else if (!value.trim()) setError('')
+    else setError(HEX_HINT)
   }
 
   // 失焦时才把文本规范成完整 HEX（#256 → #225566），此时用户已经编辑完
   const commitHex = () => {
     const parsed = parseHexInput(hexText)
     if (parsed) apply(parsed)
-    else if (hexText.trim()) setError('认不出这个颜色，试试 #2563eb、#256、rgb(37, 99, 235) 或 hsl(221, 83%, 53%)')
+    else if (hexText.trim()) setError(HEX_HINT)
     else setError('')
   }
 
@@ -244,22 +253,31 @@ export default function ColorTool() {
               />
             </div>
             <div className="color-head-main">
-              <label className="color-hex-label">
-                HEX
-                <input
-                  className="tool-input color-hex"
-                  value={hexText}
-                  spellCheck={false}
-                  autoComplete="off"
-                  aria-label="HEX 颜色"
-                  placeholder="#2563eb"
-                  onChange={(event) => updateHex(event.target.value)}
-                  onBlur={commitHex}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur()
-                  }}
-                />
-              </label>
+              <div className="color-hex-field">
+                <label className="color-hex-label">
+                  HEX
+                  <input
+                    className={error ? 'tool-input color-hex is-invalid' : 'tool-input color-hex'}
+                    value={hexText}
+                    spellCheck={false}
+                    autoComplete="off"
+                    aria-label="HEX 颜色"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? 'color-hex-hint' : undefined}
+                    placeholder="#2563eb"
+                    onChange={(event) => updateHex(event.target.value)}
+                    onBlur={commitHex}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur()
+                    }}
+                  />
+                </label>
+                {error && (
+                  <p className="color-hex-hint" id="color-hex-hint" role="status">
+                    {error}
+                  </p>
+                )}
+              </div>
               <div className="color-presets">
                 {PRESETS.map((preset) => (
                   <button
@@ -277,8 +295,6 @@ export default function ColorTool() {
             </div>
           </div>
         </div>
-
-        {error && <p className="tool-error">{error}</p>}
 
         <div className="color-sliders">
           {(

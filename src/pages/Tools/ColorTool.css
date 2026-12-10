@@ -127,12 +127,30 @@
   min-width: 0;
 }
 
+.color-hex-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
 .color-hex-label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   color: #9ca3af;
   font-size: 0.72rem;
+}
+
+/* 认不出的输入就地提示，不靠色卡变化暗示：文案贴着输入框，最多两行 */
+.color-hex-hint {
+  margin: 0;
+  max-width: 30rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
 .color-hex {
@@ -142,6 +160,11 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 16px;
   letter-spacing: 0.02em;
+}
+
+/* 只换边框色，不加底色，避免和下方错误文案抢注意力 */
+.color-hex.is-invalid {
+  border-color: #fecaca;
 }
 
 .color-presets {
