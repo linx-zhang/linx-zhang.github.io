@@ -52,7 +52,7 @@ You are a senior full-stack/frontend engineer maintaining this repository.
 - **静态文档知识库**：构建期只把 `raw-docs` 的 md 复制成 `/wiki/<slug>.md`、html 产成 `/wiki-files/<slug>.html`（放在 SPA 路由之外，避免 Pages 的 `.html` 兜底抢走 `/wiki/<slug>`），站内列表读 `index.json`；md 运行时渲染、可一键全屏阅读，html 用 iframe 直连或独立页打开
 - **GitHub 风格排版**：`github-markdown-css` + `react-markdown` + `prism-one-light`
 - **专业简历导出**：`react-to-print` 一键导出 PDF，A4 打印样式与 `no-print` 隐藏规则
-- **工具箱**：`/tools` 二十张入口卡，点进去是整页工具——JSON 格式化（树形折叠 / 文本）、命名转换（任意风格进、八种写法出，附缩写惯用写法表）、SQL 格式化和高亮、正则测试（分组 / 高亮 / 替换预览）、文本 Diff（双文件上传 / 行号对照）、JWT 解析（Header / Payload / 过期状态）、URL 编解码（query 参数表可增删排序）、Cron 解析与生成（按本机时区算接下来 5 次）、颜色转换（色卡拖动选色 + HEX / RGB / HSL + WCAG 对比度）、二维码生成（纠错等级 / 导出尺寸 / 中心 logo 方形・圆角・圆形）、图片压缩（JPG / PNG / WebP 转 WebP，可下载）、复利定投（逐年曲线与明细）、餐饮红线（城市 / 区 / 品类选好填团购价，看落在哪一档，热力图按区对照、点格子取价）、股票跟踪（名单 → 提示词 → 合并 JSON，日 K / 趋势切换与 RSI 热度条）、时间戳换算、UUID（v4/v7）+ 密码生成、共享剪切板（24 小时免登录短链）、文件哈希（MD5 / SHA-1 / SHA-256 / SHA-512，拖放即算）、万年历（农历 / 节气 / 放假调休，可跳到空间看当天待办）、MBTI 精简版 + 星座速查（12 组二选一，四维结果，四个维度按钮，点开左右对照说明与场景；生日用数字下拉，选项只显示 1–12 / 1–31，点底部星座卡也能看详情）
+- **工具箱**：`/tools` 二十一张入口卡，点进去是整页工具——JSON 格式化（树形折叠 / 文本）、命名转换（任意风格进、八种写法出，附缩写惯用写法表）、SQL 格式化和高亮、正则测试（分组 / 高亮 / 替换预览）、文本 Diff（双文件上传 / 行号对照）、JWT 解析（Header / Payload / 过期状态）、URL 编解码（query 参数表可增删排序）、Cron 解析与生成（按本机时区算接下来 5 次）、颜色转换（色卡拖动选色 + HEX / RGB / HSL + WCAG 对比度）、二维码生成（纠错等级 / 导出尺寸 / 中心 logo 方形・圆角・圆形）、图片压缩（JPG / PNG / WebP 转 WebP，可下载）、复利定投（逐年曲线与明细）、餐饮红线（城市 / 区 / 品类选好填团购价，看落在哪一档，热力图按区对照、点格子取价）、股票跟踪（名单 → 提示词 → 合并 JSON，日 K / 趋势切换与 RSI 热度条）、时间戳换算、UUID（v4/v7）+ 密码生成、共享剪切板（24 小时免登录短链）、文件哈希（MD5 / SHA-1 / SHA-256 / SHA-512，拖放即算）、万年历（农历 / 节气 / 放假调休，可跳到空间看当天待办）、MBTI 精简版 + 星座速查（12 组二选一，四维结果，四个维度按钮，点开左右对照说明与场景；生日用数字下拉，选项只显示 1–12 / 1–31，点底部星座卡也能看详情）、字符编码（ASCII 全表 128 码位分控制 / 可打印两张表全量铺开，文本与 UTF-8 · UTF-16LE · GBK 字节互转，逐字符码位表，乱码修复按可读性排序给候选）
 - **GitHub Pages 部署**：`.github/workflows/build.yml` 在 push `main` 时 lint + test + build，用 `upload-pages-artifact` / `deploy-pages` 发布 `docs/`，产物不入库；`public/404.html` 兜底 SPA 深链刷新
 
 ---
@@ -180,7 +180,7 @@ npm run test
 
 ## 🧰 工具箱
 
-`/tools` 是入口页（二十张图标卡，4 列排布，最后一行按列位置左对齐、不居中），点任意一张进入独占整页的工具；`/tools/<slug>` 与 `/tools/clip/<code>` 共用同一个 `Tools` 组件，靠 `slug` / `code` 分派。入口把万年历、时间戳、MBTI、UUID、餐饮红线、共享剪切板、文件哈希这 7 个日常工具排在最前，股票跟踪接在第 8 位，正好占满首屏前两行。
+`/tools` 是入口页（二十一张图标卡，4 列排布，最后一行按列位置左对齐、不居中），点任意一张进入独占整页的工具；`/tools/<slug>` 与 `/tools/clip/<code>` 共用同一个 `Tools` 组件，靠 `slug` / `code` 分派。入口把万年历、时间戳、MBTI、UUID、餐饮红线、共享剪切板、文件哈希这 7 个日常工具排在最前，股票跟踪接在第 8 位，正好占满首屏前两行。
 
 | slug | 工具 | 数据来源 |
 | --- | --- | --- |
@@ -196,7 +196,7 @@ npm run test
 | `naming` | 命名转换：一个词进，camelCase / PascalCase / snake_case / CONSTANT_CASE / kebab / dot / Title / flat 八种出，逐条可复制；缩写按普通词处理（UserId），命中 id、url 这类各家写法不一致的词时补一行小字 | 本地（纯字符串切词，`naming.ts` 无依赖） |
 | `sql` | SQL 格式化 + 语法高亮 | 本地（`sql-formatter` 负责排版，`highlight.ts` 自研分词上色，不引 UI / 编辑器库） |
 | `regex` | 正则测试：修饰符、捕获组 / 命名组、高亮、替换预览 | 本地（`RegExp`，零宽匹配手动推进，最多展示 100 条） |
-| `diff` | 文本 Diff：双文件上传 / 拖放，按行号对照，可忽略行尾空白 | 本地（`diff` 的 `diffLines` + `oneChangePerToken`，单边 1 GB / 10 万行上限） |
+| `diff` | 文本 Diff：双文件上传 / 拖放，按行号对照，可忽略行尾空白；结果整段铺在页面上（只做横向滚动），「只看差异」是模式按钮、可全屏；字体 Source Code Pro、字全黑，只有改动行带底色 | 本地（`diff` 的 `diffLines` + `oneChangePerToken`，单边 1 GB / 10 万行上限） |
 | `jwt` | JWT 解析：Header / Payload / 过期状态，明确不校验签名 | 本地（Base64URL UTF-8 解码） |
 | `url` | URL 编解码：拆 base / query / hash，参数表可启停、增删、排序 | 本地 |
 | `cron` | Cron 解析 / 生成：5 段与常用宏，按本机时区列接下来 5 次 | 本地 |
@@ -204,6 +204,7 @@ npm run test
 | `qr` | 二维码生成：纠错等级、导出尺寸、中心 logo（方形 / 圆角 / 圆形、占比 12–30%） | 本地（`qrcode` + Canvas 合成 logo） |
 | `image` | 图片压缩：JPG / PNG / WebP 转 WebP / JPEG / PNG，长边上限与质量可调，可下载 | 本地（Canvas 重编码，只缩不放，单张 ≤ 1 GB） |
 | `finance` | 复利定投：本金 + 每月定投，逐年曲线与明细 | 本地 |
+| `charset` | 字符编码：ASCII 全表（十进制 / 十六进制 / 二进制 / 字符 / 名称可搜，点行复制），文本与 UTF-8 / UTF-16LE / GBK 字节互转，逐字符码位表，贴一段乱码按可读性给修复候选 | 本地（`TextDecoder('gbk')` 懒建反查表补上浏览器缺失的 GBK 编码；Latin-1 手写解码绕开 windows-1252 丢字节） |
 
 ### 共享剪切板的接口约定
 
@@ -261,7 +262,7 @@ linx-zhang.github.io/
 │  │  ├─ Blog/              # 列表 + 写作面板、详情 + 评论
 │  │  ├─ Admin/             # 管理后台（PostsTab / InvitesTab / UsersTab / UserEditDialog / ResetPasswordDialog / ResumesTab / ResumeEditor / ShareDialog / ActivityTab / AnalyticsTab）
 │  │  ├─ Space/             # 个人空间（备忘录 / 待办 + 自绘日历 + 消耗品周期看板）
-│  │  ├─ Tools/             # 工具箱：index.tsx 注册表 + JsonTool / SqlTool / RegexTool / DiffTool / JwtTool / UrlTool / CronTool / ColorTool / QrTool / ImageTool / FinanceTool / StockTool / TimestampTool / RandomTool / ClipTool / HashTool / CalendarTool / PersonalityTool
+│  │  ├─ Tools/             # 工具箱：index.tsx 注册表 + JsonTool / SqlTool / RegexTool / DiffTool / JwtTool / UrlTool / CronTool / ColorTool / QrTool / ImageTool / FinanceTool / StockTool / TimestampTool / RandomTool / ClipTool / HashTool / CalendarTool / PersonalityTool / CharsetTool
 │  │  └─ Profile/           # 独立简历页（PDF 导出；默认简历取 API，无默认回退模板）
 │  ├─ hooks/
 │  │  ├─ useCopy.ts         # 复制按钮统一反馈（copiedKey 区分同屏多个按钮）

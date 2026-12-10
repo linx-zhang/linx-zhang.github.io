@@ -264,10 +264,10 @@ LEGACY_PAGING_PARAMS = ("page", "page_size", "pageSize")
 
 ## 十三、热点与技术债
 
-按行数，最大的三个文件是 `api/models.py`（787 行）、`api/routers/consumables.py`（512 行）、`api/routers/admin.py`（394 行）。`src/services` 仍是分析这条线最厚的地方（约 930 行，分在 SQL、账本编排、纯折叠三个文件里），读改任何一处都要同时看另外两个。
+按行数，最大的三个文件是 `api/models.py`（793 行）、`api/routers/consumables.py`（512 行）、`api/routers/admin.py`（405 行）。`src/services` 仍是分析这条线最厚的地方（约 930 行，分在 SQL、账本编排、纯折叠三个文件里），读改任何一处都要同时看另外两个。
 
-- `models.py` 787 行全是请求/响应模型与校验规则，行数多但结构单一，属于「长而可读」，暂不动。
-- `admin.py` 已从 470 行收到 394 行：邀请码三个端点拆到 `routers/invites.py`（96 行），路径仍是 `/api/admin/invite-codes`，URL 未变；剩下的用户管理、活动日志、分析汇总继续留在这里。
+- `models.py` 793 行全是请求/响应模型与校验规则，行数多但结构单一，属于「长而可读」，暂不动。
+- `admin.py` 405 行：邀请码三个端点已拆到 `routers/invites.py`（96 行），路径仍是 `/api/admin/invite-codes`，URL 未变；剩下的用户管理、活动日志、分析汇总继续留在这里，行数后续主要是分析汇总那几个查询。
 - `consumables.py` 512 行装物品 CRUD、周期、用完确认；三块共享同一套物品/周期模型，暂时合在一起比利大于弊，等下一个消耗品功能再评估。
 - `posts.py` 的 `_filter_conditions` 已经复用，但列表与相邻篇仍是两段 SQL；如果再加「按标签筛选」，谓词复用是唯一不会漂移的写法。
 
