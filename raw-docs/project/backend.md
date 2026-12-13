@@ -252,18 +252,18 @@ LEGACY_PAGING_PARAMS = ("page", "page_size", "pageSize")
 
 - `analytics:day:v3:<YYYY-MM-DD>` —— 一个北京展示日一行：总浏览量、**完整身份集合**（日活是去重计数，不能逐日相加）、以及每个身份的浏览/停留/首末次与路径明细。每行只有几 KB。
 - `analytics:profiles:v3` —— 身份是谁（邮箱、IP、国家/地区/城市、机房、运营商、时区、首末次），封顶 60 个。单独一行是因为 30 天窗口若把城市塞进每天的行里，同一个城市要重复 30 遍。
-- `analytics:marker:v3` —— `{max_id, days}`：已折叠到的最大事件 id，以及「本该存在哪些日行」。
+- `analytics:marker:v3` —— `{max_id, days}`：日行保证覆盖到的最大事件 id，以及「本该存在哪些日行」。
 
-读路径因此变成：比对 marker 与 `MAX(id)`，没有新事件就用 60 秒的 `analytics:summary:v1` 直接出；有新事件则先用 `tail_days_sql` 问「这批新行落在哪几个展示日」，只重算那几天，再推进 marker，最后用 `Cache.get_prefix` 一次键区间扫描（`key >= prefix AND key < prefix + '~'`，主键自带索引）取回窗口内的日行拼装渲染。
+**写入只发生在小时 cron。** 读路径不聚合任何一天：`Cache.get_prefix` 一次键区间扫描（`key >= prefix AND key < prefix + '~'`，主键自带索引）取回日行，`MAX(id) > marker` 就只把 `cursor < id <= MAX(id)` 这段尾巴（最多一小时的事件）折进内存再渲染，然后把 `analytics:summary:v1` 缓存 60 秒。查一次的成本是「约 31 行小缓存 + 一小时的增量行」，且不写库。
 
-两个不变量换了写法，值得单独记：
+代价换来的两条不变量，值得单独记：
 
-- **不再需要「cursor 只前进一次」**。日行是当天事件的纯函数，重算即覆盖，所以并发读、写到一半崩掉，最坏只是同一天重算一遍，不会重复计数。这条比原来的 cursor 不变量结实得多——一次逻辑写跨多行时，cursor 那种「只进不退」本来就没法保证。
-- **不需要显式清理**。日行按「窗口 + 5 天」过期，交给已有的过期缓存清理（`15 18 * * *`）顺手收掉。但过期和被 TTL 提前清掉的日行、与「那天本来就没流量」在数据上无法区分，所以 marker 记着 `days`，读路径发现某天行不见了就按当天事件补建（`repair_missing_days`）。
+- **尾巴与日行永不重叠**。写日行时按 marker 上限聚合（`day_slice_sql(cap_id=True)`，`AND id <= ?`），而且 marker 在日行之后写——所以 marker 永远不会声称覆盖了日行没有的内容。反过来，如果某天的日行 `through` 超前于 marker（cron 写完行、还没写 marker 就中断），那天会被按事件表在内存重建、并从尾巴里剔除，而不是折到已经含它的数字上。这两条一起替代了「cursor 只前进一次」——一次逻辑写跨多行时，那种「只进不退」本来就没法保证。
+- **不需要显式清理**。日行按「窗口 + 5 天」过期，交给已有的过期缓存清理（`15 18 * * *`）顺手收掉。但过期后的空位与「那天本来就没流量」在数据上无法区分，所以 marker 记着 `days`，读路径发现某天行整行不见了就补建——这是读路径唯一会写的场景，而且补建同样按 marker 上限，不会和尾巴重叠。
 
 日更清理的取舍：`activity_events` 留 30 天，`memos` 墓碑留 180 天，`consumable_items` / `consumable_cycles` 墓碑留 90 天，`resume_shares` 一旦撤销、过期或指向已软删简历立即删。`users`、`resumes`、`posts`、`comments`、`invite_codes` 永不清理——账号、简历、博客内容与邀请历史都是有价值数据，软删墓碑也保留；简历只删它失效的分享短链，不碰简历正文。
 
-折叠本身是纯函数（`services/analytics_merge.py`，不碰数据库、不读时钟），因此「日行路径」与「参考实现」能逐字段对账；这条断言在 `tests/test_analytics_ledger.py` 里对 `days=7` 与 `days=30` 各做一遍，另外还断言重算幂等（删掉 marker 再读，数字不变）和缺行自愈。
+折叠本身是纯函数（`services/analytics_merge.py`，不碰数据库、不读时钟），因此「日行 + 内存尾巴」与「参考实现（全窗口扫表）」能逐字段对账；这条断言在 `tests/test_analytics_ledger.py` 里对 `days=7` 与 `days=30` 各做一遍，另外还断言「读不写日行、不推进 marker」「日行超前 marker 不重复计数」和缺行自愈。线上改动后用 QA 账号把 30 天逐日浏览量和 `activity_events` 直查对了一遍：30/30 天相等，连读两轮期间日行与 marker 一个字节都没变。
 
 线上实测（连续 15 个样本、间隔约 1 分钟，同一份数据，**测于按天分行之前**）：
 
