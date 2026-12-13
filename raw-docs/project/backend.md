@@ -43,6 +43,8 @@ _GEO_HEADERS = (
 
 这里踩过一个编码坑：HTTP 头的值是**字节串**，ASGI 适配层按 latin-1 解码。直接把 UTF-8 地名写进头里，`Póvoa de Varzim` 会落库成 `PÃ³voa de Varzim`，尼泊尔的 `Dhangaḍhi̇̄` 会变成一串问号方块。现在的写法是写入端 `encodeURIComponent`、读出端 `unquote`，线上 4 行历史数据由 `scripts/repair_geo_mojibake.py` 按「取 hex → latin-1 取字节 → UTF-8 重解」修回。
 
+两件事是这道坑顺带教出来的。一是**修历史数据不等于修好页面**：后台分析页读的是 `cache_entries` 里的增量账本（`analytics:ledger:v2`，只折叠 cursor 之后的新行、永不回源）和由它派生的 `analytics:summary:v1:{days}`，行修干净了、缓存里那串乱码还在，页面照旧显示方块。修复脚本因此也递归修账本 payload、删掉 summary 键；账本体积超过 D1 单语句约 100 KB 的上限（`SQLITE_TOOBIG`）时直接删键重建。二是**克隆请求头之前要先删掉客户端自带的同名头**：`cf.region` 为空时（新加坡只报城市）不删，访客自己发一个 `x-cf-region` 就能往日志里写假地名，实测成功过，现在入口先 `headers.delete()` 再统一赋值。
+
 `Default.scheduled` 同理，方法名由运行时固定，真正的任务逻辑放在 `src/tasks/cron.py`。
 
 ## 三、分层地图
