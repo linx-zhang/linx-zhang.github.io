@@ -4,7 +4,7 @@ pin: 3
 
 # 深入后端：Cloudflare Worker + D1 的工程化
 
-后端是挂在 `linx-api-78i.pages.dev` 上的一个 Cloudflare Python Worker，用 FastAPI 的写法跑在 Workers 运行时上，数据落在 D1（SQLite）。规模：**47 个 py 文件（`src` 43 + `scripts` 4；连同迁移与脚本共 69 个文本文件、7998 行）、55 个端点、11 张表、17 个 migration**（另有 `tests/` 15 个文件 2625 行、159 个用例，不计入运行时代码）。
+后端是挂在 `linx-api-78i.pages.dev` 上的一个 Cloudflare Python Worker，用 FastAPI 的写法跑在 Workers 运行时上，数据落在 D1（SQLite）。规模：**50 个 py 文件（`src` 45 + `scripts` 5；连同迁移与脚本共 73 个文本文件、9723 行）、55 个端点、11 张表、18 个 migration**（另有 `tests/` 18 个文件 2956 行、186 个用例，不计入运行时代码）。
 
 它要支撑的东西不算少：登录与角色、文章增删改查与相邻篇、评论、访问事件与匿名事件、备忘录、日常消耗品、共享剪切板短链、邀请码、用户管理、重置密码、缓存与限流、定时清理。全部跑在一个 Worker 里，没有微服务、没有消息队列、没有 Redis。
 
@@ -33,10 +33,15 @@ _GEO_HEADERS = (
     ("x-cf-region", "region"),
     ("x-cf-city", "city"),
     ("x-cf-colo", "colo"),
+    ("x-cf-asn", "asn"),
+    ("x-cf-as-organization", "asOrganization"),
+    ("x-cf-timezone", "timezone"),
 )
 ```
 
-`workers.asgi` 只从 method / path / headers 构造 ASGI scope，`request.cf` 里的城市、地区、机房是看不见的。入口把这四个字段克隆成请求头，应用层就能像读普通 header 一样读地理信息——同时这段克隆是 best-effort：失败就原样透传，绝不让站点因为拿不到城市而 500。
+`workers.asgi` 只从 method / path / headers 构造 ASGI scope，`request.cf` 里的城市、地区、机房、运营商是看不见的。入口把这些字段克隆成请求头，应用层就能像读普通 header 一样读网络信息——同时这段克隆是 best-effort：失败就原样透传，绝不让站点因为拿不到城市而 500。
+
+这里踩过一个编码坑：HTTP 头的值是**字节串**，ASGI 适配层按 latin-1 解码。直接把 UTF-8 地名写进头里，`Póvoa de Varzim` 会落库成 `PÃ³voa de Varzim`，尼泊尔的 `Dhangaḍhi̇̄` 会变成一串问号方块。现在的写法是写入端 `encodeURIComponent`、读出端 `unquote`，线上 4 行历史数据由 `scripts/repair_geo_mojibake.py` 按「取 hex → latin-1 取字节 → UTF-8 重解」修回。
 
 `Default.scheduled` 同理，方法名由运行时固定，真正的任务逻辑放在 `src/tasks/cron.py`。
 
@@ -194,7 +199,7 @@ LEGACY_PAGING_PARAMS = ("page", "page_size", "pageSize")
 
 调用方传了这三个名字，直接 422，而不是「忽略它们然后返回第一页」——后者会被读成「第二页怎么还是第一页」，是最难查的一类静默错误。
 
-## 九、数据层：11 张表、17 个 migration
+## 九、数据层：11 张表、18 个 migration
 
 | 表 | 用途 |
 | --- | --- |
@@ -210,7 +215,7 @@ LEGACY_PAGING_PARAMS = ("page", "page_size", "pageSize")
 | `resumes` | HTML 简历（标题、备注、正文、默认标记） |
 | `resume_shares` | 简历限时分享：12 位码、过期时间、撤销时间 |
 
-17 个 migration 里只有 `0012_activity_anonymous` 为放开匿名访客重建过 `activity_events`，其余都是纯增量；没有一次全库推倒重建。四处值得记住的做法：
+18 个 migration 里只有 `0012_activity_anonymous` 为放开匿名访客重建过 `activity_events`，其余都是纯增量；没有一次全库推倒重建。四处值得记住的做法：
 
 - **迁移只加不删**：`0003_user_soft_delete` 加 `deleted_at`、`0009_token_invalidated_at` 加失效戳、`0010_list_order_indexes` 只加索引。回滚靠「代码兼容旧列」，而不是「数据库回退」。
 - **表结构大改时重建再改名**：`0012_activity_anonymous` 先建 `activity_events_v12`、灌数据、再改名，避免在原表上做破坏性 DDL。

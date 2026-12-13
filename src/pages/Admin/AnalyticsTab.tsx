@@ -45,6 +45,24 @@ function actorPlace(actor: AnalyticsActor): string {
 }
 
 /**
+ * 网络快照：机房 / 运营商 / 访客时区。
+ * 一个身份可能跨多个机房和网络，后端取的是「较晚一次」，所以这里只保证是
+ * 最近一次访问的样子，不当成精确统计。
+ */
+function networkMeta(actor: AnalyticsActor): { label: string; value: string }[] {
+  return [
+    { label: '边缘节点', value: actor.colo ?? '—' },
+    {
+      label: '运营商',
+      value: actor.asn
+        ? `AS${actor.asn}${actor.as_organization ? ` · ${actor.as_organization}` : ''}`
+        : (actor.as_organization ?? '—'),
+    },
+    { label: '时区', value: actor.timezone ?? '—' },
+  ]
+}
+
+/**
  * 每日浏览量柱图：只用 div 高度，不引图表库。
  * 柱宽在 CSS 里封顶（`max-width: 56px`）——原来宽度是 `100%` 铺满槽位，
  * 后台内容区 920px 时 7 天每根柱会被拉到 100px 以上、高 168px，
@@ -201,6 +219,14 @@ export default function AnalyticsTab() {
 
                     {open && (
                       <div className="analytics-paths">
+                        <dl className="analytics-net">
+                          {networkMeta(actor).map((item) => (
+                            <div key={item.label} className="analytics-net-item">
+                              <dt>{item.label}</dt>
+                              <dd>{item.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
                         {actor.paths.length === 0 && <p>这个身份没有页面明细。</p>}
                         {actor.paths.map((path) => (
                           <div key={path.path} className="analytics-path-row">

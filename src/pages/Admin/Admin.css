@@ -887,8 +887,11 @@
 }
 .activity-list-head {
   display: grid;
-  grid-template-columns: 145px minmax(0, 1.6fr) 90px minmax(0, 2fr) 100px;
-  gap: 0.75rem;
+  /* 六列：时间 / 用户 / 地区 / 类型 / 路径 / 停留。地区只占一列的三段文本，
+     靠 `overflow-wrap: anywhere` 折行，不再单开一列塞机房与运营商。 */
+  grid-template-columns:
+    132px minmax(0, 1.3fr) minmax(0, 1fr) 76px minmax(0, 1.7fr) 88px;
+  gap: 0.6rem;
   align-items: center;
   padding: 0.6rem 1rem;
   border-bottom: 1px solid #e5e7eb;
@@ -898,8 +901,9 @@
 }
 .activity-row {
   display: grid;
-  grid-template-columns: 145px minmax(0, 1.6fr) 90px minmax(0, 2fr) 100px;
-  gap: 0.75rem;
+  grid-template-columns:
+    132px minmax(0, 1.3fr) minmax(0, 1fr) 76px minmax(0, 1.7fr) 88px;
+  gap: 0.6rem;
   align-items: center;
   padding: 0.7rem 1rem;
   border-bottom: 1px solid #f3f4f6;
@@ -919,6 +923,13 @@
 .activity-path {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.78rem;
+}
+/* 地区是「国家 · 省 · 城市」三段拼接，折行比截断好读；灰一点，不和时间抢眼 */
+.activity-place {
+  color: #6b7280;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  cursor: help;
 }
 
 @media (max-width: 640px) {
@@ -1147,6 +1158,33 @@
   padding: 0.5rem 1rem 0.9rem 2.4rem;
   background: #fbfbfc;
   border-top: 1px solid #f3f4f6;
+}
+/* 网络快照：标签用灰、值用深灰，横排三格；窄屏自动折成两列再一列 */
+.analytics-net {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px dashed #e5e7eb;
+}
+.analytics-net-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.analytics-net dt {
+  color: #9ca3af;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+.analytics-net dd {
+  margin: 0;
+  color: #374151;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .analytics-path-row {
   display: grid;

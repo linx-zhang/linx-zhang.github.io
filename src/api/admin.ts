@@ -103,6 +103,17 @@ export interface ActivityItem {
   duration_ms: number | null
   ip: string | null
   country: string | null
+  /** 以下四个与 country 一样是写入时的网络快照；老行为 null */
+  region: string | null
+  city: string | null
+  /** 边缘节点三字码（SIN / HKG / NRT…） */
+  colo: string | null
+  /** AS 号，后端存整数（AS4134 → 4134） */
+  asn: number | null
+  /** 运营商 / 机房名（China Telecom Backbone、Amazon.com, Inc.…） */
+  as_organization: string | null
+  /** IANA 时区名（Asia/Shanghai） */
+  timezone: string | null
   created_at: string
 }
 
@@ -135,6 +146,11 @@ export interface AnalyticsActor {
   country: string | null
   region: string | null
   city: string | null
+  /** 身份跨多次访问时的「较晚一次」快照，不做去重统计 */
+  colo: string | null
+  asn: number | null
+  as_organization: string | null
+  timezone: string | null
   page_views: number
   /** page_leave 的 duration_ms 之和：观测到的停留，不是挂机时长 */
   dwell_ms: number

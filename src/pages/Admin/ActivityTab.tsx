@@ -46,6 +46,25 @@ function formatDuration(value: number | null): string {
   return `${minutes} 分 ${seconds} 秒`
 }
 
+/** 地区：国家 · 省/州 · 城市，缺哪层就少一层，全缺显示 — */
+function formatPlace(item: ActivityItem): string {
+  const pieces = [item.country, item.region, item.city].filter(Boolean)
+  return pieces.length > 0 ? pieces.join(' · ') : '—'
+}
+
+/**
+ * 机房 / 运营商 / 时区不进表格（列太多会挤掉路径），挂在「地区」单元格的
+ * title 上：想深挖时鼠标停一下就有，不想看的人也不会被它打扰。
+ */
+function networkTitle(item: ActivityItem): string {
+  const parts = [
+    item.colo ? `边缘 ${item.colo}` : null,
+    item.asn ? `AS${item.asn}${item.as_organization ? ` ${item.as_organization}` : ''}` : null,
+    item.timezone,
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : '这条记录没有网络信息（老数据）'
+}
+
 /** 区间起点：该分钟的第 0 秒 */
 function startOfMinuteIso(day: string, clock: string | undefined): string {
   return new Date(`${day}T${clock ?? '00:00'}:00`).toISOString()
@@ -221,6 +240,7 @@ export default function ActivityTab() {
           <div className="activity-list-head" aria-hidden="true">
             <span>时间</span>
             <span>用户邮箱</span>
+            <span>地区</span>
             <span>类型</span>
             <span>路径</span>
             <span>停留时长</span>
@@ -236,6 +256,13 @@ export default function ActivityTab() {
                   : item.user_id === null
                     ? `匿名${item.ip ? ` · ${item.ip}` : ''}`
                     : `#${item.user_id}`}
+              </div>
+              <div
+                className="activity-cell activity-place"
+                data-label="地区"
+                title={networkTitle(item)}
+              >
+                {formatPlace(item)}
               </div>
               <div className="activity-cell" data-label="类型">
                 <span className="invite-badge">{typeLabel(item.type)}</span>
