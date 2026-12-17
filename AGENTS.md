@@ -35,6 +35,8 @@ job `deploy` 只在 `refs/heads/main` 跑（PR 只验不发布），`concurrency
 
 **顺序陷阱**：第 5 步 clone 的是后端 **main**。常量两边一起改时，**后端先 push**，否则前端 CI 必红。
 
+**提交信息禁止带 AI 工具署名 trailer**：`Co-authored-by: Grok Build`、`Cursor`、`Claude` 这类尾行一律不许写，作者只保留 `Linx <133340140+linx-zhang@users.noreply.github.com>`。提交前扫一眼 `git log -1 --pretty=%B`；已经进了 main 再想删只能 amend + `git push --force-with-lease` 重写历史（2026-12-17 发生过一次，两个仓库都重写过），代价远高于提交前多看一眼。
+
 ## 2. 上线前会跑什么（后端，CI 验、手工部署）
 
 push 到 `main`、PR、手动触发都会跑后端 `.github/workflows/ci.yml`：`uv sync --frozen`、`pytest`、`ruff check src tests scripts`、`scripts/check-layers.py`、`scripts/check-api-doc.py`。`tests/test_migrations.py` 还会查迁移文件名、编号连续性和空文件。**CI 不部署、不碰线上 D1**，`pywrangler deploy` 仍要手工执行。细则与坑以**后端仓库 `AGENTS.md`** 为准；下面是速查。
