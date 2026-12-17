@@ -5,13 +5,15 @@
 
 ## 0. 两个仓库、两个线上
 
-| 角色 | 本地路径 | 远程 | 线上 |
-|---|---|---|---|
-| 前端静态站 | `D:\this_code\test\我的笔记\linx-zhang.github.io` | `linx-zhang/linx-zhang.github.io` | `https://linx-zhang.github.io`（Pages Source = GitHub Actions） |
-| 后端 Worker | `D:\this_code\cloudflare-workers\api-worker` | `linx-zhang/cf-api-worker`（public） | `https://api-worker.linx-zhang.workers.dev` |
-| Pages 代理 | — | — | `https://linx-api-78i.pages.dev`（前端 `API_BASE`） |
+| 角色 | Windows 路径 | Linux 路径（例：internal-ai-01） | 远程 | 线上 |
+|---|---|---|---|---|
+| 前端静态站 | `D:\this_code\test\我的笔记\linx-zhang.github.io` | `~/repositories/tools/linx-zhang.github.io` | `linx-zhang/linx-zhang.github.io` | `https://linx-zhang.github.io`（Pages Source = GitHub Actions） |
+| 后端 Worker | `D:\this_code\cloudflare-workers\api-worker` | `~/repositories/tools/cf-api-worker` | `linx-zhang/cf-api-worker`（public） | `https://api-worker.linx-zhang.workers.dev` |
+| Pages 代理 | — | — | — | `https://linx-api-78i.pages.dev`（前端默认 `API_BASE`） |
 
 后端：D1 `api-worker-db`（id `dbea30d3-6a51-4c5c-a389-4f454f81ce9f`），入口 `src/entry.py`，两个 cron（UTC）：`15 18 * * *` 日更清理（= 北京时间 02:15）、`0 * * * *` 每小时折分析账本。
+
+**本地联调前端 API**：`src/api/client.ts` 的 `API_BASE` 默认线上代理；开发时用 `VITE_API_BASE` 覆盖（推荐 `.env.development.local`，已在 `*.local` gitignore）。例：`VITE_API_BASE=http://127.0.0.1:8787 npm run dev`，或指到本机 `pywrangler dev` 端口。
 
 ## 1. 上线前会跑什么（前端，CI 自动）
 
@@ -22,7 +24,7 @@ push 到 `main` 触发 `.github/workflows/build.yml`，job `build` 依次执行�
 | 1 | 装依赖 | `npm ci`（node 22 + npm 缓存） |
 | 2 | 静态检查 | `npm run lint` → **oxlint** |
 | 3 | 分层依赖 | `npm run check:layers` → **scripts/check-layers.mjs** |
-| 4 | 单元测试 | `npm test` → **vitest run**（当前 45 个文件 404 例） |
+| 4 | 单元测试 | `npm test` → **vitest run**（数量以输出为准，勿把文档里的旧数字当闸门） |
 | 5 | 契约漂移 | `git clone --depth 1 .../cf-api-worker.git /tmp/cf-api-worker` 后 `node scripts/check-contract.mjs --api /tmp/cf-api-worker` |
 | 6 | 构建 | `npm run build` = **`tsc -b`** + `node scripts/build-docs.mjs` |
 | 7 | 产物完整 | `docs/index.html`、`docs/404.html`、`docs/wiki/index.json`、`docs/assets/` 存在 |
@@ -35,19 +37,48 @@ job `deploy` 只在 `refs/heads/main` 跑（PR 只验不发布），`concurrency
 
 ## 2. 上线前会跑什么（后端，CI 验、手工部署）
 
-push 到 `main`、PR、手动触发都会跑后端 `.github/workflows/ci.yml`：`uv sync --frozen`、`pytest`、`ruff check src tests scripts`、`scripts/check-layers.py`、`scripts/check-api-doc.py`。`tests/test_migrations.py` 还会查迁移文件名、编号连续性和空文件。**CI 不部署、不碰线上 D1**，`pywrangler deploy` 仍要手工执行。
+push 到 `main`、PR、手动触发都会跑后端 `.github/workflows/ci.yml`：`uv sync --frozen`、`pytest`、`ruff check src tests scripts`、`scripts/check-layers.py`、`scripts/check-api-doc.py`。`tests/test_migrations.py` 还会查迁移文件名、编号连续性和空文件。**CI 不部署、不碰线上 D1**，`pywrangler deploy` 仍要手工执行。细则与坑以**后端仓库 `AGENTS.md`** 为准；下面是速查。
 
-Windows 本地，`Bash` 工具不可用，一律 PowerShell。**部署必须带完整 PATH**（缺 `System32` 会在 Pyodide 启动器里报 `findstr` 找不到；缺 nodejs 报 `No node executable`）：
+**要求**：Python **3.14**（`UV_PYTHON=3.14`）、**uv ≥ 0.13.4**（`pywrangler` 会检查；系统自带偏旧时用单独新版 uv 或 `uv self update`）。
+
+### Linux / bash
+
+```bash
+export UV_PYTHON=3.14
+cd ~/repositories/tools/cf-api-worker   # 或你的 clone 路径
+
+uv run --frozen pytest -q               # 数量以输出为准
+uv run --frozen ruff check src tests scripts
+uv run --frozen python scripts/check-layers.py
+uv run --frozen python scripts/check-api-doc.py   # routes 与 docs/api.md 行数应相等
+
+# 只在改了 migrations/*.sql 时（不要加 --yes）
+yes | npx wrangler d1 migrations apply api-worker-db --remote
+
+uv run --frozen pywrangler deploy       # 输出 Current Version ID，记下来
+```
+
+本地空库（仅 `--local`）：
+
+```bash
+npx wrangler d1 migrations apply api-worker-db --local
+bash scripts/agent/seed-local.sh        # 写入邀请码 LOCAL-DEV-BOOT（admin）
+# 再 uv run --frozen pywrangler dev，用该邀请码注册
+```
+
+### Windows / PowerShell
+
+`Bash` 工具不可用时一律 PowerShell。**部署必须带完整 PATH**（缺 `System32` 会在 Pyodide 启动器里报 `findstr` 找不到；缺 nodejs 报 `No node executable`）：
 
 ```powershell
 $env:Path = "C:\Users\LinxZhang\.local\bin;C:\Program Files\nodejs;C:\Windows\System32;C:\Windows;" + $env:Path
 $env:UV_PYTHON = "3.14"
 Set-Location -LiteralPath "D:\this_code\cloudflare-workers\api-worker"
 
-uv run --frozen pytest -q          # 当前 179 passed（含 tests/test_routes.py 的路由层用例）
-uv run --frozen ruff check src tests scripts   # 当前 All checks passed
-uv run --frozen python scripts/check-layers.py  # 应输出 Layer check OK
-uv run --frozen python scripts/check-api-doc.py  # routes: 55 doc rows: 55
+uv run --frozen pytest -q               # 数量以输出为准
+uv run --frozen ruff check src tests scripts
+uv run --frozen python scripts/check-layers.py
+uv run --frozen python scripts/check-api-doc.py
 
 # 只在改了 migrations/*.sql 时（不要加 --yes，会吐 help 并崩溃）
 "y" | .\node_modules\.bin\wrangler.cmd d1 migrations apply api-worker-db --remote
@@ -61,22 +92,29 @@ uv run --frozen python scripts/check-api-doc.py  # routes: 55 doc rows: 55
 冒烟（部署完必做）：
 
 ```powershell
-Invoke-WebRequest "https://api-worker.linx-zhang.workers.dev/"                        # {"code":"ok",...}
-Invoke-WebRequest "https://api-worker.linx-zhang.workers.dev/api/posts?limit=3&offset=0"  # 200
+Invoke-WebRequest "https://api-worker.linx-zhang.workers.dev/"
+Invoke-WebRequest "https://api-worker.linx-zhang.workers.dev/api/posts?limit=3&offset=0"
 ```
 
-### 后端命令的四个坑
+```bash
+curl -sS "https://api-worker.linx-zhang.workers.dev/"
+curl -sS "https://api-worker.linx-zhang.workers.dev/api/posts?limit=3&offset=0"
+```
 
-1. **`--yes` 不能用**：`wrangler d1 migrations apply` 带 `--yes` 会打印 help 后进程崩溃（`UV_HANDLE_CLOSING`）。用 `"y" | ...` 走非交互确认。
-2. **解释器版本**：`compatibility_date` 已越过 Pyodide 3.14 分界日，`pywrangler` 按 **3.14** 编依赖，`pylock.toml` 的 `requires-python >=3.14.2` 会和 3.12 本地解释器冲突，报 "The requested interpreter resolved to Python 3.12.16..."。故 `UV_PYTHON=3.14`，`.python-version` 也是 `3.14`。
-3. **`pylock.toml` 是 gitignore 的生成物**：删掉不会丢东西，`pywrangler sync` 会重建；真正入库的是 `uv.lock`（`uv run --frozen` 依赖它）。
-4. **`uv run` 包 `pywrangler` 可以，但 PATH 必须已补全**，否则报错发生在启动器里、不在 Python 侧。
+### 后端命令的五个坑
+
+1. **`--yes` 不能用**：`wrangler d1 migrations apply` 带 `--yes` 会打印 help 后进程崩溃（`UV_HANDLE_CLOSING`）。用 `"y" | ...` / `yes | ...` 走非交互确认。
+2. **解释器版本**：`compatibility_date` 已越过 Pyodide 3.14 分界日，`pywrangler` 按 **3.14** 编依赖，`pylock.toml` 的 `requires-python >=3.14.2` 会和 3.12 本地解释器冲突。故 `UV_PYTHON=3.14`，`.python-version` 也是 `3.14`。
+3. **uv ≥ 0.13.4**：旧 uv（如 0.12）跑 `pywrangler` 会直接报错要求升级。
+4. **`pylock.toml` 是 gitignore 的生成物**：删掉不会丢东西，`pywrangler sync` 会重建；真正入库的是 `uv.lock`（`uv run --frozen` 依赖它）。
+5. **Windows 上 `uv run` 包 `pywrangler` 可以，但 PATH 必须已补全**，否则报错发生在启动器里、不在 Python 侧。
 
 ### D1 查询的坑
 
 - SQL **必须单行**，多行报 `incomplete input`。
 - `PRAGMA auto_vacuum/page_count/freelist_count` 被拒（`ITE_AUTH` / 7500），`page_size` 可读。
-- 读线上：`& ".\node_modules\.bin\wrangler.cmd" d1 execute api-worker-db --remote --json --command "<单行 SQL>"`。
+- 读线上（Windows）：`& ".\node_modules\.bin\wrangler.cmd" d1 execute api-worker-db --remote --json --command "<单行 SQL>"`。
+- 读线上（Linux）：`npx wrangler d1 execute api-worker-db --remote --json --command "<单行 SQL>"`。
 
 ## 3. 契约常量（13 项，CI 挡漂移）
 
@@ -85,6 +123,11 @@ Invoke-WebRequest "https://api-worker.linx-zhang.workers.dev/api/posts?limit=3&o
 `PAGE_SIZE=20`（`deps.py:DEFAULT_PAGE_LIMIT`）、`MEMO_BODY_MAX=2000`、`POST_TITLE_MAX=200`、`COMMENT_BODY_MAX=5000`、`CLIP_TITLE_MAX=80`、`CLIP_BODY_MAX=20_000`、`ACTIVITY_MAX_BATCH=50`、`ACTIVITY_MAX_VISITOR_BATCH=20`、`BATCH_DELETE_MAX=50`、`ACTIVITY_VISITOR_WINDOW_MS=30_000`（单位差 ×1000）、`RESUME_TITLE_MAX=100`、`RESUME_NOTE_MAX=200`、`RESUME_HTML_MAX=50_000`。
 
 改任何一边的数值都要同时改另一边，否则 CI 红。新增常量记得加进 `CHECKS` 表并本地跑一次：
+
+```bash
+# Linux：相对路径即可
+node scripts/check-contract.mjs --api ../cf-api-worker
+```
 
 ```powershell
 node scripts/check-contract.mjs --api "D:\this_code\cloudflare-workers\api-worker"
@@ -97,6 +140,7 @@ node scripts/check-contract.mjs --api "D:\this_code\cloudflare-workers\api-worke
 - 业务接口统一挂在 **`/api`** 下：`GET /api/posts`、`/api/memos`…（后端 `src/api/app.py` 的 `API_PREFIX`）。
   根路径只留给平台：`/` 是健康检查，`/docs`、`/openapi.json` 是 FastAPI 自带。前端拼地址一律用
   `src/api/client.ts` 的 **`API_ROOT`**，不要用 `API_BASE` 直接拼业务路径。
+- `API_BASE` 默认 `https://linx-api-78i.pages.dev`，可用环境变量 **`VITE_API_BASE`** 覆盖（仅 dev / 显式注入；不是「硬编码永不变更」）。
 - 分页参数是 **`limit` / `offset`**（`page`/`limit` 组合 → 422）。
 - 软删语义：读用 `deleted_at IS NULL` 过滤，写用 `UPDATE ... SET deleted_at = datetime('now')`；全站时间统一 UTC datetime 字符串 `YYYY-MM-DD HH:MM:SS`，没有 date 型字段。
 
