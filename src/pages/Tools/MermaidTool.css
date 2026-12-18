@@ -1,0 +1,76 @@
+/* ===== Mermaid 渲染 ===== */
+
+/* Source Code Pro 只服务源码区与报错区，latin 子集自托管（SIL OFL），不走外网 CDN。
+   中文会落到后面的 monospace 兜底，视觉上仍是等宽，不会跳字。 */
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/source-code-pro/source-code-pro-latin-400.woff2') format('woff2');
+}
+
+.mermaid-doc-select {
+  max-width: 220px;
+}
+
+.mermaid-examples {
+  gap: 0.4rem;
+}
+
+.mermaid-editor {
+  font-family: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* 源码比 JSON 更宽，别让默认右边界硬折行 */
+  white-space: pre;
+  overflow: auto;
+}
+
+.mermaid-preview-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: max(340px, calc(100vh - 400px));
+  padding: 1rem;
+  background: #fbfbfc;
+  overflow: auto;
+}
+
+.mermaid-svg {
+  max-width: 100%;
+}
+
+.mermaid-svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  /* mermaid 描边走 SVG 内联样式，这里不抢它的层叠 */
+  margin: 0 auto;
+}
+
+/* 全屏时只放大预览面板：图撑满剩余高度，长了就滚动 */
+.mermaid-preview.is-full .mermaid-preview-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: center;
+}
+
+.mermaid-preview.is-full .mermaid-svg {
+  max-width: min(100%, 1600px);
+}
+
+.mermaid-error {
+  margin: 0.6rem 0.7rem;
+  white-space: pre-wrap;
+  font-family: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 720px) {
+  .mermaid-preview-body {
+    min-height: 40vh;
+  }
+
+  .mermaid-doc-select {
+    max-width: none;
+  }
+}

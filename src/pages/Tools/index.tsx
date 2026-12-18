@@ -24,6 +24,7 @@ const CalendarTool = lazy(() => import('./CalendarTool'))
 const PersonalityTool = lazy(() => import('./PersonalityTool'))
 const DiningTool = lazy(() => import('./DiningTool'))
 const CharsetTool = lazy(() => import('./CharsetTool'))
+const MermaidTool = lazy(() => import('./MermaidTool'))
 
 interface ToolMeta {
   slug: string
@@ -244,6 +245,21 @@ const TOOLS: ToolMeta[] = [
       <ToolIcon>
         <path d="M9.1 6.4v11.2M6.2 9.3l2.9-2.9 2.9 2.9" />
         <path d="M14.9 17.6V6.4M17.8 14.7l-2.9 2.9-2.9-2.9" />
+      </ToolIcon>
+    ),
+  },
+  {
+    slug: 'mermaid',
+    label: 'Mermaid 渲染',
+    Component: MermaidTool,
+    hint: '流程图 · 时序图 · 本地草稿',
+    detail:
+      '左边写 mermaid 源码，右边实时解析出图；语法错了直接指到第几行，出图后可复制或下载 SVG。草稿存在本机浏览器，可新建、清空、删除，最多留 20 份。',
+    icon: (
+      <ToolIcon>
+        <rect x="4.8" y="8.6" width="5.8" height="6.2" rx="1.4" />
+        <rect x="13.4" y="8.6" width="5.8" height="6.2" rx="1.4" />
+        <path d="M10.6 11.8h2.8M13.4 11.8l-1.1-1.1M13.4 11.8l-1.1 1.1" />
       </ToolIcon>
     ),
   },
