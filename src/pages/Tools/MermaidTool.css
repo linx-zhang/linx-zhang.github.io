@@ -28,7 +28,8 @@
 .mermaid-preview-body {
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  /* 左对齐而不是居中：放大后画面会超出容器，居中会让溢出的部分被裁掉、滚不到 */
+  justify-content: flex-start;
   min-height: max(340px, calc(100vh - 400px));
   padding: 1rem;
   background: #fbfbfc;
@@ -36,7 +37,10 @@
 }
 
 .mermaid-svg {
-  max-width: 100%;
+  /* 宽度由组件按缩放比例写成百分比，这里不能再压 max-width，否则放大等于没放大 */
+  max-width: none;
+  /* margin:auto 在容器比图大时居中，图比容器大时自动退成 0，四个方向都能滚到 */
+  margin: auto;
 }
 
 .mermaid-svg svg {
@@ -47,15 +51,30 @@
   margin: 0 auto;
 }
 
-/* 全屏时只放大预览面板：图撑满剩余高度，长了就滚动 */
+/* 全屏后工具栏被面板盖住，缩放和退出都挪到这里 */
+.mermaid-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* 状态文字可以被压缩，控件组不能被挤走 */
+.mermaid-preview .tool-pane-head {
+  flex-wrap: wrap;
+}
+
+.mermaid-zoom-value {
+  min-width: 3.2rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 全屏时只放大预览面板：占满剩余高度，图超出就滚动 */
 .mermaid-preview.is-full .mermaid-preview-body {
   flex: 1 1 auto;
   min-height: 0;
-  align-items: center;
-}
-
-.mermaid-preview.is-full .mermaid-svg {
-  max-width: min(100%, 1600px);
 }
 
 .mermaid-error {

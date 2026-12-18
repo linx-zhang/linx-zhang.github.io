@@ -4,6 +4,8 @@ import {
   MERMAID_MAX_CODE,
   MERMAID_MAX_DOCS,
   MERMAID_THEME_VARIABLES,
+  MERMAID_ZOOM_DEFAULT,
+  MERMAID_ZOOM_STEPS,
   addDoc,
   activeDoc,
   createDoc,
@@ -15,6 +17,7 @@ import {
   parseStore,
   removeDoc,
   serializeStore,
+  stepZoom,
   withDocCode,
 } from './mermaid'
 
@@ -184,6 +187,23 @@ describe('图表类型识别', () => {
   it('空源码与未知类型', () => {
     expect(detectDiagramType('')).toBe('空草稿')
     expect(detectDiagramType('hello world')).toBe('未知类型')
+  })
+})
+
+describe('预览缩放档位', () => {
+  it('按档位加减，不出现中间比例', () => {
+    expect(MERMAID_ZOOM_DEFAULT).toBe(1)
+    expect(stepZoom(1, 1)).toBe(1.25)
+    expect(stepZoom(1, -1)).toBe(0.75)
+    expect(stepZoom(0.5, 1)).toBe(0.75)
+    expect(stepZoom(4, -1)).toBe(3)
+  })
+
+  it('到两端就停住，比例不在档位表里时回到 100%', () => {
+    expect(stepZoom(4, 1)).toBe(4)
+    expect(stepZoom(0.5, -1)).toBe(0.5)
+    expect(stepZoom(1.37, 1)).toBe(MERMAID_ZOOM_DEFAULT)
+    expect(MERMAID_ZOOM_STEPS).toContain(MERMAID_ZOOM_DEFAULT)
   })
 })
 

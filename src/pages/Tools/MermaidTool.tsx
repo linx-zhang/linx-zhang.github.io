@@ -12,6 +12,7 @@ import {
   MERMAID_EXAMPLES,
   MERMAID_STORE_KEY,
   MERMAID_THEME_VARIABLES,
+  MERMAID_ZOOM_DEFAULT,
   activeDoc,
   addDoc,
   createDoc,
@@ -22,6 +23,7 @@ import {
   removeDoc,
   serializeStore,
   setActiveDoc,
+  stepZoom,
   withDocCode,
 } from './mermaid'
 import type { MermaidError, MermaidStore } from './mermaid'
@@ -85,6 +87,8 @@ export default function MermaidTool() {
   const [store, setStore] = useState<MermaidStore>(readStore)
   const [rendered, setRendered] = useState<Rendered>(EMPTY_RENDER)
   const [full, setFull] = useState(false)
+  /** 全屏时图的缩放比例；面板全屏后原来的工具栏被盖住了，缩放和退出都放进面板头里 */
+  const [zoom, setZoom] = useState(MERMAID_ZOOM_DEFAULT)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const { copy, isCopied } = useCopy()
 
@@ -130,6 +134,32 @@ export default function MermaidTool() {
     }
   }, [code])
 
+  // 进全屏时缩放回到 100%，别带着上一轮的放大比例进来
+  function toggleFull() {
+    setFull((value) => {
+      const next = !value
+      if (!next) setZoom(MERMAID_ZOOM_DEFAULT)
+      return next
+    })
+  }
+
+  // 全屏面板盖住了工具栏，所以留键盘退路：Esc 退出，+ / - 缩放
+  useEffect(() => {
+    if (!full) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setFull(false)
+        setZoom(MERMAID_ZOOM_DEFAULT)
+      } else if (event.key === '=' || event.key === '+') {
+        setZoom((value) => stepZoom(value, 1))
+      } else if (event.key === '-' || event.key === '_') {
+        setZoom((value) => stepZoom(value, -1))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [full])
+
   const docOptions = useMemo(
     () => store.docs.map((item) => ({ value: item.id, label: item.name })),
     [store.docs],
@@ -140,6 +170,7 @@ export default function MermaidTool() {
   const newDoc = () => {
     setStore((current) => addDoc(current, createDoc('')))
     setFull(false)
+    setZoom(MERMAID_ZOOM_DEFAULT)
   }
 
   const handleDownload = () => {
@@ -199,7 +230,7 @@ export default function MermaidTool() {
         <button type="button" className="tool-button" onClick={handleDownload} disabled={!svg}>
           下载 SVG
         </button>
-        <button type="button" className="tool-button" onClick={() => setFull((value) => !value)}>
+        <button type="button" className="tool-button" onClick={toggleFull}>
           {full ? '退出全屏' : '全屏'}
         </button>
       </div>
@@ -240,13 +271,50 @@ export default function MermaidTool() {
         <section className={`tool-pane mermaid-preview${full ? ' is-full' : ''}`}>
           <div className="tool-pane-head">
             <span>{status}</span>
-            <span className="tool-meta">
-              {error?.line ? `第 ${error.line} 行` : svg ? '可复制或下载 SVG' : '实时预览'}
-            </span>
+            {full ? (
+              <div className="mermaid-zoom">
+                <button
+                  type="button"
+                  className="tool-mini"
+                  aria-label="缩小"
+                  onClick={() => setZoom((value) => stepZoom(value, -1))}
+                >
+                  −
+                </button>
+                <span className="tool-meta mermaid-zoom-value">{Math.round(zoom * 100)}%</span>
+                <button
+                  type="button"
+                  className="tool-mini"
+                  aria-label="放大"
+                  onClick={() => setZoom((value) => stepZoom(value, 1))}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  className="tool-mini"
+                  onClick={() => setZoom(MERMAID_ZOOM_DEFAULT)}
+                  disabled={zoom === MERMAID_ZOOM_DEFAULT}
+                >
+                  复位
+                </button>
+                <button type="button" className="tool-button" onClick={toggleFull}>
+                  退出全屏
+                </button>
+              </div>
+            ) : (
+              <span className="tool-meta">
+                {error?.line ? `第 ${error.line} 行` : svg ? '可复制或下载 SVG' : '实时预览'}
+              </span>
+            )}
           </div>
           <div className="mermaid-preview-body">
             {svg ? (
-              <div className="mermaid-svg" dangerouslySetInnerHTML={{ __html: svg }} />
+              <div
+                className="mermaid-svg"
+                style={{ width: `${zoom * 100}%` }}
+                dangerouslySetInnerHTML={{ __html: svg }}
+              />
             ) : (
               <p className="tool-empty">
                 {error

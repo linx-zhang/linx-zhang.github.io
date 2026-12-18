@@ -306,6 +306,22 @@ const DIAGRAM_TYPES: [RegExp, string][] = [
   [/^C4/i, 'C4 图'],
 ]
 
+/** 预览缩放的档位。只在定好的几档里走，避免出现 137% 这种没意义的比例 */
+export const MERMAID_ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4]
+export const MERMAID_ZOOM_DEFAULT = 1
+
+/**
+ * 加减一档；已经在两端就原地不动。
+ * 传进来的比例不在档位表里（比如手改过）就回到默认，避免状态飘在半路。
+ */
+export function stepZoom(current: number, direction: 1 | -1): number {
+  const index = MERMAID_ZOOM_STEPS.findIndex((step) => Math.abs(step - current) < 1e-6)
+  if (index < 0) return MERMAID_ZOOM_DEFAULT
+  const next = index + direction
+  if (next < 0 || next >= MERMAID_ZOOM_STEPS.length) return MERMAID_ZOOM_STEPS[index]
+  return MERMAID_ZOOM_STEPS[next]
+}
+
 export function detectDiagramType(code: string): string {
   const line = firstMeaningfulLine(code)
   if (!line) return '空草稿'
